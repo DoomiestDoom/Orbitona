@@ -210,6 +210,11 @@ export function SystemFinder({
               setLimit(32);
             }}
             onKeyDown={(e) => {
+              // Let the IME handle Enter and keep Escape from closing the finder.
+              if (e.nativeEvent.isComposing) {
+                e.stopPropagation();
+                return;
+              }
               if (e.key === 'Enter' && items.length) choose(items[0]);
             }}
           />

@@ -500,10 +500,22 @@ offlineTest(
     for (const target of ['55 Cnc B', '55 Cnc b']) {
       await systemSearch.fill(target);
       await page.locator('.exo-result').first().and(button('Travel to ' + target)).waitFor();
+      for (const key of ['Escape', 'Enter']) {
+        const allowed = await systemSearch.evaluate((input, key) =>
+          input.dispatchEvent(new KeyboardEvent('keydown', {
+            key, isComposing: true, bubbles: true, cancelable: true,
+          })), key);
+        assert.ok(allowed);
+        assert.ok(await systemSearch.isVisible());
+        assert.equal(await systemSearch.inputValue(), target);
+      }
       await systemSearch.press('Enter');
       await page.locator('.exo-title').getByRole('heading', { name: target, exact: true }).waitFor();
       await activate('Find a system');
     }
+    await systemSearch.press('Escape');
+    await systemSearch.waitFor({ state: 'hidden' });
+    await activate('Find a system');
     for (const [query, target] of [
       ['τ Ceti', 'tau Cet'], ['α Centauri C', 'Proxima Cen'], ['β Pic b', 'bet Pic b'],
     ]) {
