@@ -80,7 +80,7 @@ export function StarFinder({
       onCancel={close}
       onKeyDown={(e) => {
         e.stopPropagation();
-        if (e.key === 'Escape') {
+        if (e.key === 'Escape' && !e.nativeEvent.isComposing) {
           e.preventDefault();
           close();
         }

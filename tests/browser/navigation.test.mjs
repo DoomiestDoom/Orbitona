@@ -52,6 +52,18 @@ async function checkPortrait(page, button) {
 }
 
 async function checkStarFinder(page, button, activate) {
+  async function checkComposingEscape(input, query) {
+    await input.fill(query);
+    const allowed = await input.evaluate((el) =>
+      el.dispatchEvent(new KeyboardEvent('keydown', {
+        key: 'Escape', isComposing: true, bubbles: true, cancelable: true,
+      })));
+    assert.ok(allowed);
+    assert.ok(await input.isVisible());
+    assert.ok(await input.evaluate((el) => el.matches(':focus')));
+    assert.equal(await input.inputValue(), query);
+  }
+
   await activate('Find a star');
   const finder = page.getByRole('dialog', { name: 'Find a star' });
   const search = finder.getByRole('searchbox', { name: 'Search stars' });
@@ -63,7 +75,9 @@ async function checkStarFinder(page, button, activate) {
   assert.equal(await rows.count(), 0);
   await search.press('Enter');
   assert.ok(await finder.isVisible());
-  await search.fill('');
+  await search.press('Escape');
+  await finder.waitFor({ state: 'detached' });
+  await activate('Find a star');
   await button('Nearest').tap();
   assert.equal(await button('Nearest').getAttribute('aria-pressed'), 'true');
   assert.equal(await first.locator('b').textContent(), 'Proxima Centauri');
@@ -86,7 +100,7 @@ async function checkStarFinder(page, button, activate) {
   await search.fill('Beta Phoenicis');
   assert.match(await first.textContent(), /Dist\. unknown/);
   await activate('Best match');
-  await search.fill('HIP 91262');
+  await checkComposingEscape(search, 'HIP 91262');
   await search.press('Enter');
   await finder.waitFor({ state: 'detached' });
   assert.ok(await button('Find a star').evaluate((el) => el === document.activeElement));
@@ -115,7 +129,7 @@ async function checkStarFinder(page, button, activate) {
   assert.deepEqual(await readings.allTextContents(), ['27.1 ly', '25 ly', '8.83°', '≈4.52 ly']);
   await activate('Swap');
   await activate('Change comparison star');
-  await compare.getByRole('searchbox').fill('Beta Phoenicis');
+  await checkComposingEscape(compare.getByRole('searchbox'), 'Beta Phoenicis');
   await compare.getByRole('searchbox').press('Enter');
   await compare.waitFor({ state: 'detached' });
   assert.equal(await button('Our sky').getAttribute('aria-pressed'), 'true');
