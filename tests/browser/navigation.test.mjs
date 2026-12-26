@@ -394,6 +394,16 @@ offlineTest(
     await queryBox.fill('Europa');
     await page.getByRole('option').filter({ hasText: 'Jupiter' }).waitFor();
     assert.equal(await page.getByRole('option').filter({ hasText: 'Europa' }).count(), 2);
+    await queryBox.press('ArrowDown');
+    assert.equal(await queryBox.getAttribute('aria-activedescendant'), 'object-option-1');
+    const escapeAllowed = await queryBox.evaluate((input) =>
+      input.dispatchEvent(new KeyboardEvent('keydown', {
+        key: 'Escape', isComposing: true, bubbles: true, cancelable: true,
+      })));
+    assert.ok(escapeAllowed);
+    assert.ok(await queryBox.evaluate((input) => input.matches(':focus')));
+    assert.equal(await queryBox.inputValue(), 'Europa');
+    assert.equal(await queryBox.getAttribute('aria-activedescendant'), 'object-option-1');
     const objectType = page.getByRole('combobox', { name: 'Object type' });
     const objects = page.getByRole('listbox', { name: 'Objects' }).getByRole('option');
     await queryBox.fill('MPC 134340');
@@ -416,6 +426,7 @@ offlineTest(
     await queryBox.fill('Kepler-16 b');
     assert.match(await objects.textContent(), /^Kepler-16 b/);
     await queryBox.press('Escape');
+    assert.ok(await queryBox.isHidden());
     await button('Milky Way').tap();
     await page.locator('.flight-labels span', { hasText: 'Earth' }).waitFor();
     await activate('Side view');

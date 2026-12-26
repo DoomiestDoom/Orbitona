@@ -168,7 +168,7 @@ export function SearchDialog<T>({
       onKeyDown={(e) => {
         // The scene underneath also listens for Escape, Space and letters.
         e.stopPropagation();
-        if (e.key === 'Escape') {
+        if (e.key === 'Escape' && !e.nativeEvent.isComposing) {
           e.preventDefault();
           close();
         }
