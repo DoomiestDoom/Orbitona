@@ -64,6 +64,19 @@ async function checkDiscoveries(page, button) {
   assert.equal(await button('Beyond').getAttribute('aria-pressed'), 'true');
   const search = gallery.getByRole('searchbox', { name: 'Search flybys' });
   await search.fill('TRAPPIST-1');
+  for (const key of ['ArrowDown', 'Enter', 'Escape']) {
+    const allowed = await search.evaluate((input, key) =>
+      input.dispatchEvent(new KeyboardEvent('keydown', {
+        key, isComposing: true, bubbles: true, cancelable: true,
+      })), key);
+    assert.ok(allowed, key);
+    assert.ok(await search.evaluate((input) => input.matches(':focus')), key);
+    assert.equal(await search.inputValue(), 'TRAPPIST-1');
+  }
+  for (const key of ['ArrowDown', 'Enter']) {
+    await search.press(key);
+    assert.ok(await tiles.first().evaluate((tile) => tile.matches(':focus')), key);
+  }
   await button('View TRAPPIST-1 e flyby').tap();
   assert.equal(await position.textContent(), '5 / 8');
   await button('Next discovery').tap();
@@ -74,7 +87,7 @@ async function checkDiscoveries(page, button) {
   // Cancelled edits leave the active results alone. Clearing them keeps the flyby.
   await search.fill('Saturn');
   await button('Solar System').press('Enter');
-  await page.keyboard.press('Escape');
+  await search.press('Escape');
   await page.keyboard.press('ArrowLeft');
   assert.equal(await title.textContent(), 'TRAPPIST-1 e');
   await button('Show all flybys, clear Beyond · TRAPPIST-1').press('Enter');

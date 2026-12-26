@@ -146,6 +146,11 @@ export function DiscoveryGallery({ scene, stops, current, favorites, initial, vi
               setPage(0);
             }}
             onKeyDown={(event) => {
+              // Leave candidate navigation and Escape to the IME.
+              if (event.nativeEvent.isComposing) {
+                event.stopPropagation();
+                return;
+              }
               if (event.key === 'ArrowDown' || event.key === 'Enter') {
                 event.preventDefault();
                 grid.current?.querySelector<HTMLButtonElement>('.flyby-open')?.focus();
