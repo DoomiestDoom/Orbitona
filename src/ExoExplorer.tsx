@@ -298,7 +298,8 @@ export function SystemFinder({
 function value(x: number | null, u: string) {
   return x === null ? 'Unknown' : n(x) + u;
 }
-const duration = (days: number) => (days > 730 ? n(days / 365.25) + ' yr' : n(days) + ' d');
+const duration = (days: number, digits = 4) =>
+  days > 730 ? n(days / 365.25, digits) + ' yr' : n(days, digits) + ' d';
 function References({ model }: { model: Hierarchy }) {
   return (
     <div className="orbit-papers">
@@ -1108,7 +1109,8 @@ export function ExoExplorer({
                 target={tracked}
                 jd={SYSTEM_EPOCH_JD + days}
                 fraction={preview}
-                elapsed={duration(period * preview)}
+                // Distinguish all 10,000 time steps, even on circular orbits with constant readings.
+                elapsed={duration(period * preview, 5)}
                 playing={playing}
                 toggle={togglePlayback}
                 seek={(fraction) => {

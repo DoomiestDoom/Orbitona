@@ -649,7 +649,7 @@ offlineTest(
     await button('Play preview').waitFor();
     assert.deepEqual(await orbitValues.allTextContents(), ['0.1885 AU', '69.77 km/s']);
     assert.equal(await button('Closest').getAttribute('aria-pressed'), 'true');
-    assert.match(await orbitTime.getAttribute('aria-valuetext'), /23.4 d elapsed.*69.77 km\/s/);
+    assert.match(await orbitTime.getAttribute('aria-valuetext'), /^23\.398 d elapsed.*69\.77 km\/s/);
     await page.setViewportSize({ width: 480, height: 320 });
     const diagram = await page.locator('.relative-orbit').boundingBox();
     assert.ok(diagram.width >= 50 && diagram.y + diagram.height <= 320);
@@ -661,6 +661,15 @@ offlineTest(
     assert.deepEqual(await orbitValues.allTextContents(), ['0.2575 AU', '51.17 km/s']);
     await orbitTime.press('End');
     assert.deepEqual(await orbitValues.allTextContents(), ['0.2575 AU', '51.17 km/s']);
+    const checkElapsed = async (elapsed) => {
+      assert.equal(await page.locator('.orbit-caption span').textContent(), '+' + elapsed);
+      assert.equal(await orbitTime.getAttribute('aria-valuetext'),
+        elapsed + ' elapsed, Separation 0.2575 AU, relative speed 51.17 km/s');
+    };
+    await checkElapsed('41.079 d');
+    await orbitTime.press('ArrowLeft');
+    await checkElapsed('41.075 d');
+    await orbitTime.press('End');
     const advancePreview = async (from) => {
       await activate('Play preview');
       await button('Pause preview').waitFor();
