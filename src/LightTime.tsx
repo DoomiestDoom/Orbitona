@@ -93,8 +93,10 @@ function Pulse({ live, sendTo }: { live: Route; sendTo: (to: number) => void }) 
   }, [finished, flight?.playing]);
 
   const arrivals = reached + ' of ' + targets.length + ' reached';
+  // On trips under 10 seconds each of the 1000 steps is shorter than 0.01 s.
+  const elapsedText = duration < 10 ? elapsed.toFixed(3) + ' s' : formatDelay(elapsed);
   // Keep the track still when the elapsed time gains minutes or hours.
-  const clockWidth = duration >= 3600 ? 15 : duration >= 60 ? 11 : 7;
+  const clockWidth = duration >= 3600 ? 15 : duration >= 60 ? 11 : duration >= 10 ? 7 : 8;
   return (
     <>
       <div className="signal">
@@ -120,11 +122,11 @@ function Pulse({ live, sendTo }: { live: Route; sendTo: (to: number) => void }) 
           </button>
         </div>
         <div className="signal-time">
-          <span style={{ minWidth: clockWidth + 'ch' }}>{formatDelay(elapsed)}</span>
+          <span style={{ minWidth: clockWidth + 'ch' }}>{elapsedText}</span>
           <input
             type="range" min={0} max={1000} step={1}
             aria-label="Pulse elapsed time"
-            aria-valuetext={[formatDelay(elapsed), message, arrivals].join(', ')}
+            aria-valuetext={[elapsedText, message, arrivals].join(', ')}
             value={Math.round(1000 * elapsed / duration)}
             onPointerDown={() => seek(elapsed)}
             onChange={(e) => seek(Number(e.target.value) / 1000 * duration)}

@@ -112,6 +112,21 @@ offlineTest(
     await signal.getByText('Outbound').waitFor();
     await page.locator('.signal-targets button').filter({ hasText: 'Moon' }).tap();
     assert.deepEqual(await times.allTextContents(), ['1.20 s', '2.41 s']);
+    // Each step of the Earth–Moon round trip takes about 2.4 milliseconds.
+    const time = signal.getByRole('slider', { name: 'Pulse elapsed time' });
+    await time.press('Home');
+    for (const [key, elapsed, phase, reached] of [
+      ['ArrowRight', '0.002 s', 'Outbound', 0],
+      ['ArrowRight', '0.005 s', 'Outbound', 0],
+      ['End', '2.409 s', 'Echo received', 1],
+      ['ArrowLeft', '2.406 s', 'Returning', 1],
+      ['Home', '0.000 s', 'Outbound', 0],
+    ]) {
+      await time.press(key);
+      assert.equal(await signal.locator('.signal-time span').textContent(), elapsed);
+      assert.equal(await time.getAttribute('aria-valuetext'), `${elapsed}, ${phase}, ${reached} of 9 reached`);
+    }
+    await activate('Cancel pulse');
     await pulse.filter({ hasText: 'Real time' }).tap();
     await signal.getByText('Echo received').waitFor();
     const from = page.getByRole('combobox', { name: 'Send from' });
@@ -124,7 +139,6 @@ offlineTest(
     const giantDelays = ['1 h 40 min 59 s', '3 h 21 min 59 s'];
     assert.deepEqual(await times.allTextContents(), giantDelays);
     assert.equal(await to.locator('option[value="5"]').count(), 0);
-    const time = signal.getByRole('slider', { name: 'Pulse elapsed time' });
     const distance = signal.locator('.signal-path span').last();
     // Playwright keeps tabs visible. Return only after React has paused the pulse.
     const whileHidden = async (action) => {
