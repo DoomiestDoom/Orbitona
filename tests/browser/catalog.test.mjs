@@ -45,6 +45,24 @@ async function checkGravityDrop(page, button, activate) {
   await speed.selectOption('2');
   assert.equal(await clock.inputValue(), '0');
   assert.equal(await readings.nth(1).textContent(), '2.00 m/s');
+
+  // One step either side of the Moon's peak, the ball is moving at 0.004 m/s.
+  const moonMotion = async () => [
+    await clock.inputValue(),
+    await drop.locator('dt').nth(3).textContent(),
+    await readings.nth(3).textContent(),
+  ];
+  await drop.getByRole('button', { name: /^Peak 1\.23 m on the Moon/ }).press('Enter');
+  assert.deepEqual(await moonMotion(), ['500', 'At peak', '0.00 m/s']);
+  await clock.press('ArrowLeft');
+  assert.deepEqual(await moonMotion(), ['499', 'Rising', '<0.01 m/s']);
+  await clock.press('ArrowRight');
+  assert.deepEqual(await moonMotion(), ['500', 'At peak', '0.00 m/s']);
+  await clock.press('ArrowRight');
+  assert.deepEqual(await moonMotion(), ['501', 'Falling', '<0.01 m/s']);
+  await clock.press('Home');
+  assert.equal(await clock.inputValue(), '0');
+
   await activate('Toss both');
   await activate('Drop');
   assert.equal(await readings.first().textContent(), '10.00 m');

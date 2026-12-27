@@ -15,7 +15,8 @@ const palette: Record<string, string> = {
   Titan: '#ffa35c', Triton: '#97c3ff', Pluto: '#f0b39d', Charon: '#b3a9ef',
 };
 
-const heightText = (m: number) => m > 0 && m < 0.005 ? '<0.01 m' : m.toFixed(2) + ' m';
+const formatReading = (value: number) => value > 0 && value < 0.005 ? '<0.01' : value.toFixed(2);
+const heightText = (m: number) => formatReading(m) + ' m';
 const place = (world: World) => world === moon ? 'the Moon' : world.name;
 
 function motion(sample: Sample, elapsed: number) {
@@ -108,7 +109,7 @@ function Lane({
         </div>
         <div>
           <dt>{motion(sample, elapsed)}</dt>
-          <dd>{sample.speed.toFixed(2)} m/s</dd>
+          <dd>{formatReading(sample.speed)} m/s</dd>
         </div>
       </dl>
       {tossSample && (
