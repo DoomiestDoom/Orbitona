@@ -692,18 +692,23 @@ system. The four views share the same orientation in space.
   reveals the distance traveled. **Along motion** looks forward along our
   direction of travel. The date picker and simulation speed carry back to
   the Solar System. History stops at the start of the calendar in 1850.
-- **Galactic orbit** follows the Solar System's center of mass around
-  the Milky Way on an independent clock. Press play or drag the height
-  curve to see the Solar System move above and below the disk plane.
-  The map looks down from Galactic north. The curve shows height in
-  parsecs over one modeled turn of about 241 million years.
-  Tap a blue ring on the orbit or use the **crossing arrows** to pause
-  at any of the five plane crossings. At the first, about 37.2 million
-  years into the model, the Solar System moves south through the plane
-  at 8.8 km/s. The next crossing is northbound. **Return to present**
-  resets just this clock. Spiral arms stay fixed on the present-day
-  [ESA Gaia illustration](docs/galaxy-map.md). The actual future orbit
-  is uncertain.
+- **Galactic orbit** follows the Solar System's center of mass for one
+  modeled turn of about 241 million years. Press play or drag the curve.
+  Tap a reading to change the graph without changing the time. Tap a blue
+  ring on the orbit or use the arrows to pause at a marked point.
+  - **Disk height** marks five crossings of the Galactic plane. At the
+    first, about 37.2 million years into the model, the Solar System
+    moves south through the plane at 8.8 km/s. The next is northbound.
+  - Choose **Orbital speed** and tap the right arrow to reach the first
+    speed peak. At 252 km/s the Solar System is still moving inward
+    at 0.5 km/s. Choose **From center** and tap the right arrow again.
+    About 330,000 years have passed. The Solar System is at a near point,
+    8.23 kpc from the center. Tap once more to reach the far point,
+    10.18 kpc away, where it travels at 204 km/s.
+  - **Return to present** resets just this clock. The map looks down
+    from Galactic north. Spiral arms stay fixed on the present-day
+    [ESA Gaia illustration](docs/galaxy-map.md). The actual future
+    orbit is uncertain.
 - **Our sky** shows the same [NASA sky map](docs/sky.md) as the simulation.
   Face the Galactic center or our direction of travel. Tap a bright star,
   or choose **Find a star** to search by name, constellation or catalog ID.

@@ -11,20 +11,66 @@ const y = (pos: Vector3) => 500 - 25 * pos.x;
 const coordinates = (pos: Vector3) => x(pos).toFixed(3) + ',' + y(pos).toFixed(3);
 const location = (pos: Vector3) => ({ left: x(pos) / 10 + '%', top: y(pos) / 10 + '%' });
 const progress = (time: number) => (100 * time) / GALACTIC_PERIOD_MYR + '%';
-const limitPc = 150;
+type State = ReturnType<typeof galacticOrbit>;
+export type OrbitMetric = 'distance' | 'speed' | 'height';
+
+const distance = ({ pos }: State) => pos.length().toFixed(2) + ' kpc';
+const speed = ({ vel }: State) => Math.round(vel.length()) + ' km/s';
+const rate = (v: number) => (Math.abs(v) < 0.05 ? '<0.1' : Math.abs(v).toFixed(1)) + ' km/s';
 
 function orbitPaths() {
-  const { samples, crossings } = galacticTurn();
+  const { samples, crossings, distanceTurns, speedTurns } = galacticTurn();
   const line = samples.map(({ pos }) => coordinates(pos));
+  // All profiles share a linear time axis. Use the same scale for the
+  // plotted samples, jump markers and live cursor, including between samples.
+  function profile(
+    value: (state: State) => number,
+    min: number,
+    max: number,
+    events: { time: number; name: string }[],
+    describe: (state: State) => string,
+  ) {
+    const top = (state: State) => 100 * (max - value(state)) / (max - min);
+    const points = samples.map((s) => s.time.toFixed(4) + ',' + top(s).toFixed(3)).join(' ');
+    const stops = events.map(({ time, name }) => {
+      const state = galacticOrbit(time);
+      const label = name + ' · +' + time.toFixed(1) + ' Myr · ' + describe(state);
+      return { time, pos: state.pos, top: top(state), name, label };
+    });
+    return { points, top, stops };
+  }
   return {
     start: samples[0].pos,
     line,
     outline: line.join(' '),
-    profile: samples.map(({ time, pos }) => time.toFixed(4) + ',' + (-1000 * pos.z).toFixed(3)).join(' '),
-    stops: crossings.map((time) => {
-      const { pos, vel } = galacticOrbit(time);
-      return { time, pos, direction: vel.z > 0 ? 'northbound' : 'southbound' };
-    }),
+    crossings,
+    distance: {
+      label: 'From center', axis: ['10.4 kpc', '9.2', '8 kpc'],
+      jump: 'distance turning point', summary: 'Near / far',
+      ...profile(
+        ({ pos }) => pos.length(), 8, 10.4,
+        distanceTurns.map(({ time, falling }) => ({ time, name: falling ? 'Far point' : 'Near point' })),
+        distance,
+      ),
+    },
+    speed: {
+      label: 'Orbital speed', axis: ['260 km/s', '230', '200 km/s'],
+      jump: 'speed turning point', summary: 'Fast / slow',
+      ...profile(
+        ({ vel }) => vel.length(), 200, 260,
+        speedTurns.map(({ time, falling }) => ({ time, name: falling ? 'Speed peak' : 'Speed low' })),
+        speed,
+      ),
+    },
+    height: {
+      label: 'Disk height', axis: ['+150 pc', 'Plane', '−150 pc'],
+      jump: 'disk crossing', summary: crossings.length + ' crossings',
+      ...profile(
+        ({ pos }) => 1000 * pos.z, -150, 150,
+        crossings.map((time, i) => ({ time, name: 'Disk crossing ' + (i + 1) })),
+        ({ vel }) => vel.z > 0 ? 'northbound' : 'southbound',
+      ),
+    },
   };
 }
 
@@ -33,42 +79,65 @@ type Props = {
   playing: boolean;
   toggle: () => void;
   seek: (time: number) => void;
+  metric: OrbitMetric;
+  select: (metric: OrbitMetric) => void;
 };
 
-export function GalaxyMap({ time, playing, toggle, seek }: Props) {
-  const { start, line, outline, profile, stops } = useMemo(orbitPaths, []);
-  const { pos, vel } = galacticOrbit(time);
+export function GalaxyMap({ time, playing, toggle, seek, metric, select }: Props) {
+  const paths = useMemo(orbitPaths, []);
+  const { start, line, outline } = paths;
+  const { points, axis, stops, top, jump, summary } = paths[metric];
+  const state = galacticOrbit(time);
+  const { pos, vel } = state;
   const sample = Math.floor((time / GALACTIC_PERIOD_MYR) * (line.length - 1));
   const index = stops.findIndex((stop) => stop.time === time);
   const previous = stops.filter((stop) => stop.time < time).at(-1);
   const next = stops.find((stop) => stop.time > time);
-  // Only the computed stops are on the plane. Nearby samples can still
+  // Retain exact crossings when switching curves. Nearby samples can
   // round to zero in whole parsecs, so keep their direction and side.
-  const height = index >= 0 ? 0 : pos.z * 1000;
-  const plane = (height === 0 ? 'On' : height > 0 ? 'Above' : 'Below') + ' the disk plane';
-  const distance = height !== 0 && Math.abs(height) < 0.5 ? '<1' : Math.round(Math.abs(height));
-  const direction = vel.z > 0 ? 'North' : 'South';
-  const speed = Math.abs(vel.z);
-  const motion = direction + ' · ' + (speed < 0.05 ? '<0.1' : speed.toFixed(1)) + ' km/s';
+  const height = paths.crossings.includes(time) ? 0 : pos.z * 1000;
+  const plane = (height === 0 ? 'on' : height > 0 ? 'above' : 'below') + ' the disk plane';
+  const nearPlane = height !== 0 && Math.abs(height) < 0.5;
+  const pc = nearPlane ? '<1 pc' : Math.round(Math.abs(height)) + ' pc';
+  const sign = height === 0 ? '' : height > 0 ? '+' : '−';
+  const values = {
+    distance: distance(state),
+    speed: speed(state),
+    height: nearPlane ? pc + (height > 0 ? ' N' : ' S') : sign + pc,
+  };
+  // On both distance and speed, show how fast the distance is changing.
+  // At a speed peak the system can still be heading inward.
+  const radial = paths.distance.stops.some((s) => s.time === time) ? 0 : pos.dot(vel) / pos.length();
+  const motion = metric === 'height'
+    ? (vel.z > 0 ? 'North' : 'South') + ' · ' + rate(vel.z)
+    : radial === 0 ? 'Radial · 0 km/s' : (radial < 0 ? 'Inward' : 'Outward') + ' · ' + rate(radial);
   const elapsed = time ? '+' + time.toFixed(1) + ' million years' : 'Present day';
-  const crossing = index >= 0 ? 'Crossing ' + (index + 1) + '/' + stops.length : stops.length + ' crossings';
-  const reading = [elapsed, distance + ' pc ' + plane.toLowerCase(), motion].join(', ');
+  const event = index < 0 ? undefined
+    : metric === 'height' ? 'Crossing ' + (index + 1) + '/' + stops.length : stops[index].name;
+  const details = metric === 'height'
+    ? [pc + ' ' + plane, motion]
+    : [values.distance + ' from the center', values.speed + ' orbital speed', motion];
+  const reading = [elapsed, ...details, ...(event ? [event] : [])].join(', ');
 
   return (
     <>
-      <div className="galaxy-readings">
-        <div>
-          <small>From the center</small>
-          {pos.length().toFixed(2)} kpc
-        </div>
-        <div>
-          <small>Orbital speed</small>
-          {Math.round(vel.length())} km/s
-        </div>
-        <div>
-          <small>{plane}</small>
-          {distance} pc
-        </div>
+      <div className="galaxy-readings" role="group" aria-label="Galactic orbit graph">
+        {(['distance', 'speed', 'height'] as const).map((key) => (
+          <button
+            key={key}
+            aria-label={paths[key].label}
+            aria-describedby={'galactic-' + key}
+            aria-pressed={metric === key}
+            onClick={() => select(key)}
+          >
+            <small>{paths[key].label}</small>
+            <span id={'galactic-' + key}>{values[key]}</span>
+            <svg viewBox={`0 0 ${GALACTIC_PERIOD_MYR} 100`} preserveAspectRatio="none" aria-hidden="true">
+              <polyline points={paths[key].points} />
+              <path d={`M${time} ${paths[key].top(state)}h0`} />
+            </svg>
+          </button>
+        ))}
       </div>
       <div className="galaxy-map" role="group" aria-label="Modeled orbit of the Solar System around the Milky Way">
         <div className="galaxy-disk">
@@ -93,49 +162,44 @@ export function GalaxyMap({ time, playing, toggle, seek }: Props) {
             <i />
             {time > 0 ? 'Today' : 'Solar System'}
           </span>
-          {stops.map((stop, i) => {
-            const label = 'Disk crossing ' + (i + 1) + ' · +' + stop.time.toFixed(1) + ' Myr · ' + stop.direction;
-            return (
-              <button
-                key={stop.time}
-                className="galaxy-stop"
-                style={location(stop.pos)}
-                aria-label={label}
-                title={label}
-                aria-current={index === i ? 'step' : undefined}
-                onClick={() => seek(stop.time)}
-              />
-            );
-          })}
+          {stops.map((stop, i) => (
+            <button
+              key={stop.time}
+              className="galaxy-stop"
+              style={location(stop.pos)}
+              aria-label={stop.label}
+              title={stop.label}
+              aria-current={index === i ? 'step' : undefined}
+              onClick={() => seek(stop.time)}
+            />
+          ))}
           <span className="galaxy-location" style={location(pos)} />
         </div>
       </div>
       <div className="mw-bottom">
         <div className="mw-scrub surface">
-          <div className="galaxy-height">
+          <div className="galaxy-chart">
             <div aria-hidden="true">
-              <span>+{limitPc} pc</span>
-              <span>Plane</span>
-              <span>−{limitPc} pc</span>
+              {axis.map((tick) => <span key={tick}>{tick}</span>)}
             </div>
             <div className="galaxy-profile">
               <svg
                 aria-hidden="true"
-                viewBox={[0, -limitPc, GALACTIC_PERIOD_MYR, 2 * limitPc].join(' ')}
+                viewBox={`0 0 ${GALACTIC_PERIOD_MYR} 100`}
                 preserveAspectRatio="none"
               >
-                <polyline points={profile} />
+                <polyline points={points} />
                 <polyline
-                  points={profile}
+                  points={points}
                   className="map-progress"
                   style={{ clipPath: 'inset(0 ' + progress(GALACTIC_PERIOD_MYR - time) + ' 0 0)' }}
                 />
               </svg>
               {stops.map((stop) => (
-                <i key={stop.time} style={{ left: progress(stop.time) }} />
+                <i key={stop.time} style={{ left: progress(stop.time), top: stop.top + '%' }} />
               ))}
               <div className="galaxy-cursor" style={{ left: progress(time) }}>
-                <i style={{ top: 50 * (1 - height / limitPc) + '%' }} />
+                <i style={{ top: top(state) + '%' }} />
               </div>
               <input
                 type="range"
@@ -168,17 +232,17 @@ export function GalaxyMap({ time, playing, toggle, seek }: Props) {
               </output>
               <span>{motion}</span>
             </div>
-            <div className="galaxy-crossings" role="group" aria-label="Jump to a disk crossing">
+            <div className="galaxy-jumps" role="group" aria-label={'Jump to a ' + jump}>
               <button
-                aria-label="Previous disk crossing"
+                aria-label={'Previous ' + jump}
                 aria-disabled={!previous}
                 onClick={() => previous && seek(previous.time)}
               >
                 <ChevronLeft />
               </button>
-              <span>{crossing}</span>
+              <span>{event ?? summary}</span>
               <button
-                aria-label="Next disk crossing"
+                aria-label={'Next ' + jump}
                 aria-disabled={!next}
                 onClick={() => next && seek(next.time)}
               >

@@ -162,31 +162,38 @@ export function galacticOrbit(myr: number): State {
   return integrate(myr);
 }
 
-// Sample the overhead path and height profile at the same times. Each
-// ~0.34 Myr interval is short compared with the ~40 Myr between crossings.
-// Refine against the model so a jump lands on the plane in both views.
+// Use the same clock for the overhead path and all three profiles.
+// Each ~0.34 Myr interval is short compared with the spacing between
+// successive events on any one curve. Refine the jumps against the model.
 export function galacticTurn() {
   const steps = 720;
   const samples = Array.from({ length: steps + 1 }, (_, i) => {
     const time = (GALACTIC_PERIOD_MYR * i) / steps;
-    return { time, pos: galacticOrbit(time).pos };
+    return { time, ...galacticOrbit(time) };
   });
-  const crossings: number[] = [];
-  for (let i = 1; i <= steps; i++) {
-    const start = samples[i - 1];
-    const end = samples[i];
-    const above = start.pos.z > 0;
-    if ((end.pos.z > 0) === above) continue;
-    let lo = start.time;
-    let hi = end.time;
-    for (let j = 0; j < 32; j++) {
-      const mid = (lo + hi) / 2;
-      if ((galacticOrbit(mid).pos.z > 0) === above) lo = mid;
-      else hi = mid;
+  function roots(value: (state: State) => number) {
+    const events = [];
+    let positive = value(samples[0]) > 0;
+    for (let i = 1; i <= steps; i++) {
+      if ((value(samples[i]) > 0) === positive) continue;
+      let lo = samples[i - 1].time;
+      let hi = samples[i].time;
+      for (let j = 0; j < 32; j++) {
+        const mid = (lo + hi) / 2;
+        if ((value(galacticOrbit(mid)) > 0) === positive) lo = mid;
+        else hi = mid;
+      }
+      events.push({ time: (lo + hi) / 2, falling: positive });
+      positive = !positive;
     }
-    crossings.push((lo + hi) / 2);
+    return events;
   }
-  return { samples, crossings };
+  // Half the derivatives of squared 3D distance and speed, up to positive
+  // unit factors. In a flattened disk their zeros need not coincide.
+  const distanceTurns = roots(({ pos, vel }) => pos.dot(vel));
+  const speedTurns = roots(({ pos, vel }) => vel.dot(acceleration(pos)));
+  const crossings = roots(({ pos }) => pos.z).map(({ time }) => time);
+  return { samples, crossings, distanceTurns, speedTurns };
 }
 
 function integrate(myr: number): State {

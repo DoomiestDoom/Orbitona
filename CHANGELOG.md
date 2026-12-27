@@ -1,5 +1,13 @@
 # Orbitona changelog
 
+## 2026-12-27
+
+- **Milky Way → Galactic orbit** lets you switch between distance,
+  speed and height at the same instant. Choose **Orbital speed** and
+  tap the right arrow for the first speed peak. Switch to **From center**
+  and tap the arrow again. In this model the Solar System reaches its
+  near point about 330,000 years later.
+
 ## 2026-12-26
 
 - **Exoplanets → Transit** lets you adjust **Path height** between

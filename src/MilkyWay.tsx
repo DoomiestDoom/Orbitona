@@ -35,7 +35,7 @@ import { STARS, type Star } from './engine/stars';
 import { ExoExplorer, SystemFinder } from './ExoExplorer';
 import { fromStar, type Destination } from './engine/stellarTravel';
 import type { FocusBody } from './engine/exoScene';
-import { GalaxyMap } from './GalaxyMap';
+import { GalaxyMap, type OrbitMetric } from './GalaxyMap';
 import { dateDescription, SolarDate } from './SolarDate';
 import type { OrbitalEngine } from './engine/orbitalEngine';
 import type { EngineSettings } from './types';
@@ -147,9 +147,18 @@ function Details({ tab, close }: { tab: FlightOptions['tab']; close: () => void 
             spiral arms are an illustration of the present Galaxy. The exact future orbit is unknown.
           </p>
           <p>
-            Drag the curve to see how far the Solar System rises above or falls below the disk plane.
-            Tap a ring on the map or use the crossing arrows to pause where the curve crosses zero.
-            North and south show the speed perpendicular to the plane.
+            Tap a reading to graph it. Drag the curve to change time. Tap a map ring or use the arrows
+            to pause at a marked point.
+          </p>
+          <p>
+            <strong>Disk height</strong> shows crossings of the Galactic plane. Positive heights are north
+            of the plane. North and south give the speed perpendicular to it.
+          </p>
+          <p>
+            <strong>From center</strong> marks near and far points. <strong>Orbital speed</strong> marks
+            speed peaks and lows. Both show how fast the Solar System moves inward or outward.
+            In this model it’s still moving inward at the first speed peak. It reaches the near point
+            about 330,000 years later.
           </p>
           <p>One Myr is a million years. One kiloparsec (kpc) is 1,000 parsecs (pc), or about 3,262 light-years.</p>
           <p>
@@ -264,6 +273,7 @@ export function MilkyWay({
   const [nearbyReset, resetNearby] = useState(0);
   const [miss, setMiss] = useState(0);
   const [time, setTime] = useState(0);
+  const [metric, selectMetric] = useState<OrbitMetric>('height');
   const [playing, setPlaying] = useState(false);
   const [full, setFull] = useState(!!document.fullscreenElement);
   const [speed, setSpeed] = useState(settings.timeScale === REAL_TIME ? 5 : settings.timeScale);
@@ -607,6 +617,8 @@ export function MilkyWay({
         )}
         {tab === 'orbit' && (
           <GalaxyMap
+            metric={metric}
+            select={selectMetric}
             time={time}
             playing={playing}
             toggle={toggle}

@@ -103,14 +103,16 @@ test('one azimuthal turn conserves axial angular momentum and ends at another ra
   near(previous, [-9.45716143276, 0, -0.12455542613], 1e-8);
 });
 
-test('the height profile spans one turn and brackets every disk crossing', () => {
+test('the three profiles share one turn and bracket every disk crossing', () => {
   const { samples, crossings } = galacticTurn();
   assert.equal(samples[0].time, 0);
   assert.equal(samples.at(-1).time, GALACTIC_PERIOD_MYR);
   const changes = [];
-  for (const [i, { time, pos }] of samples.entries()) {
-    assert.deepEqual(pos, galacticOrbit(time).pos);
+  for (const [i, { time, pos, vel }] of samples.entries()) {
+    assert.deepEqual({ pos, vel }, galacticOrbit(time));
     assert.ok(Math.abs(pos.z) * 1000 < 150, 'Profile stays within its parsec scale');
+    assert.ok(pos.length() > 8 && pos.length() < 10.4, 'Distance stays within 8–10.4 kpc');
+    assert.ok(vel.length() > 200 && vel.length() < 260, 'Speed stays within 200–260 km/s');
     if (i === 0) continue;
     const start = samples[i - 1];
     assert.ok(time > start.time && time - start.time < 0.35);
@@ -118,6 +120,38 @@ test('the height profile spans one turn and brackets every disk crossing', () =>
   }
   assert.equal(changes.length, crossings.length);
   crossings.forEach((t, i) => assert.ok(changes[i][0] < t && t < changes[i][1]));
+});
+
+test('3D distance and speed turn at distinct times with the expected maxima and minima', () => {
+  const { distanceTurns, speedTurns } = galacticTurn();
+  // Independent cylindrical integration with conserved axial angular momentum,
+  // fifth-order Dormand–Prince steps of 0.03125 Myr and bisection on r·v or v·a.
+  // Each row gives Myr, kpc, km/s and whether the curve falls after the turn.
+  function check(turns, key, expected) {
+    assert.equal(turns.length, expected.length);
+    for (const [i, { time, falling }] of turns.entries()) {
+      const [reference, distance, speed, maximum] = expected[i];
+      const state = galacticOrbit(time);
+      assert.ok(Math.abs(time - reference) < 1e-7);
+      assert.ok(Math.abs(state.pos.length() - distance) < 1e-8);
+      assert.ok(Math.abs(state.vel.length() - speed) < 1e-6);
+      assert.equal(falling, maximum);
+      for (const dt of [-0.01, 0.01]) {
+        const neighbor = galacticOrbit(time + dt)[key].length();
+        assert.equal(Math.sign(state[key].length() - neighbor), maximum ? 1 : -1);
+      }
+    }
+  }
+  check(distanceTurns, 'pos', [
+    [8.208018507, 8.229980510, 252.278373744, false],
+    [99.427578864, 10.179758590, 203.969678639, true],
+    [190.616579704, 8.229956398, 252.300051896, false],
+  ]);
+  check(speedTurns, 'vel', [
+    [7.879503684, 8.230056654, 252.280281082, true],
+    [99.730471203, 10.179714251, 203.968584302, false],
+    [190.285893841, 8.230033587, 252.302016240, true],
+  ]);
 });
 
 test('disk jumps land on the plane with the expected direction and vertical speed', () => {

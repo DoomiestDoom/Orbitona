@@ -436,6 +436,7 @@ async function checkGuide(page, button, activate) {
   await picker.selectOption({ label: extra.name });
   assert.equal(await title.textContent(), extra.name);
   await picker.selectOption({ label: 'Milky Way' });
+  assert.match(await guide.locator('#guide-description').textContent(), /Galactic orbit.*From center.*Orbital speed.*Disk height/);
   assert.match(await guide.locator('#guide-description').textContent(), /Vega.*Compare.*Sky angle.*3D gap/);
   await picker.selectOption({ label: 'Today’s discovery' });
   assert.match(await guide.locator('#guide-description').textContent(), /Gallery.*swipe/i);

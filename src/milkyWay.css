@@ -90,7 +90,7 @@
 .mw-facts span,
 .mw-select,
 .mw-player,
-.galaxy-crossings,
+.galaxy-jumps,
 .mw-row {
   display: flex;
   align-items: center;
@@ -252,6 +252,9 @@
 .mw-notes p {
   color: #c3cdda;
 }
+.mw-orbit .mw-notes p + p {
+  margin-top: 9px;
+}
 .mw-row {
   justify-content: space-between;
 }
@@ -352,6 +355,7 @@
   stroke: #ffb864;
 }
 .galaxy-disk span {
+  pointer-events: none;
   position: absolute;
   display: flex;
   align-items: center;
@@ -400,25 +404,49 @@
   border-color: #a5f0ef;
 }
 .galaxy-readings {
-  margin-top: clamp(12px, 2.6vh, 28px);
+  margin-top: clamp(8px, 1.7vh, 20px);
   display: flex;
-  gap: 32px;
-  align-items: center;
-  text-align: center;
-  color: white;
-  font: 500 15px var(--mono);
-  text-shadow: 0 0 6px black;
+  flex: none;
+  gap: 6px;
+  pointer-events: auto;
 }
-.galaxy-readings > div:last-child {
-  width: 122px;
+.galaxy-readings button {
+  display: grid;
+  grid-template-columns: 9ch auto;
+  gap: 2px 12px;
+  padding: 7px 14px;
+  text-align: left;
+  color: var(--ink);
+  background: #0c111ce0;
+  border: 1px solid var(--rule);
+  font: 500 15px var(--mono);
+}
+.galaxy-readings button[aria-pressed='true'] {
+  color: var(--amber);
+  border-color: #ffbb7377;
+  background: #281e17ed;
 }
 .galaxy-readings small {
-  display: block;
-  margin-bottom: 4px;
-  color: #bccadd;
-  font:
-    500 12px 'Plus Jakarta Sans Variable',
-    sans-serif;
+  font: 600 12px 'Plus Jakarta Sans Variable', sans-serif;
+}
+.galaxy-readings svg {
+  grid-area: 1 / 2 / 3;
+  width: 48px;
+  height: 24px;
+  overflow: visible;
+  fill: none;
+}
+.galaxy-readings polyline {
+  stroke: #92d7fa;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+/* A round, non-scaling stroke keeps the live dot circular on the miniature curves. */
+.galaxy-readings path {
+  stroke: var(--amber);
+  stroke-linecap: round;
+  stroke-width: 6;
+  vector-effect: non-scaling-stroke;
 }
 .map-credit {
   margin-top: 6px;
@@ -454,12 +482,13 @@
   width: min(570px, 100%);
   padding: 14px 9px 7px;
 }
-.galaxy-height {
+.galaxy-chart {
   display: flex;
   gap: 10px;
   padding: 0 7px 12px 4px;
 }
-.galaxy-height > div:first-child {
+.galaxy-chart > div:first-child {
+  width: 8ch;
   font: 10px var(--mono);
   color: #b9c7db;
   display: flex;
@@ -543,6 +572,7 @@
   gap: 5px;
 }
 .mw-player button {
+  flex: none;
   min-width: 36px;
   padding: 0;
 }
@@ -564,7 +594,7 @@
 .mw-time abbr {
   display: none;
 }
-.galaxy-crossings {
+.galaxy-jumps {
   background: #172738;
   color: #b2e5fc;
   font-size: 12px;
@@ -572,11 +602,11 @@
   border-radius: 12px;
   white-space: nowrap;
 }
-.galaxy-crossings span {
-  min-width: 82px;
+.galaxy-jumps span {
+  min-width: 84px;
   text-align: center;
 }
-.galaxy-crossings button[aria-disabled='true'] {
+.galaxy-jumps button[aria-disabled='true'] {
   opacity: 0.4;
   cursor: default;
 }
@@ -593,13 +623,18 @@
 .idle .mw-player button {
   opacity: 0;
 }
-.idle .galaxy-crossings {
+.idle .galaxy-jumps {
   background: transparent;
 }
 @media (forced-colors: active) {
+  .galaxy-readings button[aria-pressed='true'] small {
+    text-decoration: underline 2px;
+  }
+  .galaxy-readings polyline,
   .galaxy-profile polyline:first-child {
     stroke: CanvasText;
   }
+  .galaxy-readings path,
   .galaxy-profile .map-progress {
     stroke: Highlight;
   }
@@ -673,11 +708,11 @@
   .mw-time abbr {
     display: inline;
   }
-  .galaxy-crossings {
+  .galaxy-jumps {
     font-size: 11px;
   }
-  .galaxy-crossings span {
-    min-width: 70px;
+  .galaxy-jumps span {
+    min-width: 72px;
   }
   .mw-bottom small {
     font-size: 10px;
@@ -690,14 +725,24 @@
     width: 50%;
   }
   .galaxy-readings {
-    gap: 14px;
-    font-size: 13px;
+    gap: 4px;
   }
-  .galaxy-readings > div:last-child {
-    width: 102px;
+  .galaxy-readings button {
+    grid-template-columns: auto;
+    gap: 1px;
+    width: clamp(92px, 27vw, 108px);
+    padding: 5px 2px;
+    text-align: center;
+    font-size: 13px;
   }
   .galaxy-readings small {
     font-size: 10px;
+  }
+  .galaxy-readings svg {
+    grid-area: auto;
+    width: 70px;
+    height: 17px;
+    margin: 2px auto 0;
   }
   .flight-labels span,
   .galaxy-disk span {
@@ -735,6 +780,13 @@
   }
   .mw-time {
     font-size: 10px;
+    letter-spacing: -0.025em;
+  }
+  .galaxy-jumps {
+    font-size: 10px;
+  }
+  .galaxy-jumps span {
+    min-width: 65px;
   }
   .mw-time output {
     font-size: 11px;
@@ -786,10 +838,10 @@
   .galaxy-profile {
     height: 38px;
   }
-  .galaxy-height {
+  .galaxy-chart {
     padding-bottom: 7px;
   }
-  .galaxy-height > div:first-child {
+  .galaxy-chart > div:first-child {
     font-size: 9px;
   }
   .mw-player .mw-play {
@@ -799,19 +851,53 @@
     height: 31px;
   }
   .galaxy-readings {
-    position: absolute;
-    top: 58px;
-    margin-top: 0;
-    left: var(--edge);
-    flex-direction: column;
-    align-items: start;
-    gap: 10px;
+    margin-top: 4px;
+    gap: 4px;
+  }
+  .galaxy-readings button {
+    width: 92px;
+    padding: 3px;
     font-size: 12px;
-    text-align: left;
+    text-align: center;
+  }
+  .galaxy-readings small {
+    font-size: 10px;
   }
   .mw-orbit .mw-bottom small,
   .map-credit {
     display: none;
+  }
+}
+@media (max-height: 520px) and (min-width: 480px) and (min-aspect-ratio: 3/2) {
+  .galaxy-readings {
+    position: absolute;
+    top: 54px;
+    left: var(--edge);
+    margin: 0;
+    flex-direction: column;
+  }
+}
+@media (max-height: 610px) and (min-width: 566px) and (min-height: 521px) {
+  .galaxy-readings button {
+    width: 120px;
+    text-align: center;
+  }
+}
+@media (max-height: 610px) {
+  .galaxy-readings svg {
+    display: none;
+  }
+  .galaxy-readings button {
+    grid-template-columns: auto;
+  }
+}
+@media (max-height: 350px) {
+  .mw-ui.mw-orbit {
+    overflow: hidden auto;
+    pointer-events: auto;
+  }
+  .galaxy-map {
+    min-height: 136px;
   }
 }
 @media (max-height: 520px) and (max-width: 479px) {
@@ -821,13 +907,6 @@
   .mw-orbit .mw-back {
     font-size: 0;
     gap: 0;
-  }
-  .galaxy-readings {
-    position: static;
-    margin-top: 5px;
-    flex-direction: row;
-    text-align: center;
-    gap: 14px;
   }
 }
 @media (max-height: 520px) and (max-width: 384px) {
