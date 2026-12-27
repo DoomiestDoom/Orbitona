@@ -153,6 +153,16 @@ async function checkDiscoveries(page, button) {
   assert.ok(await later.isChecked());
   const greeting = 'Sending a little starlight from Saturn ✨';
   await message.fill(greeting);
+  // A synthetic keydown would miss the browser's native dialog cancellation.
+  const ime = await page.context().newCDPSession(page);
+  await ime.send('Input.imeSetComposition', { text: 'ほし', selectionStart: 2, selectionEnd: 2 });
+  assert.equal(await message.inputValue(), greeting + 'ほし');
+  await page.keyboard.press('Escape');
+  assert.ok(await editor.isVisible());
+  assert.ok(await message.evaluate((input) => input.matches(':focus')));
+  await ime.send('Input.imeSetComposition', { text: '', selectionStart: 0, selectionEnd: 0 });
+  await ime.detach();
+  assert.equal(await message.inputValue(), greeting);
   await message.press('ArrowLeft');
   await button('Square').tap();
   assert.ok(await later.isChecked());
@@ -207,7 +217,7 @@ async function checkDiscoveries(page, button) {
   assert.equal(await message.inputValue(), greeting);
   const [initial] = await Promise.all([page.waitForEvent('download'), link.tap()]);
   assert.ok(!png.equals(readFileSync(await initial.path())));
-  await page.keyboard.press('Escape');
+  await message.press('Escape');
   await viewer.locator('.discovery-camera:focus').waitFor();
   assert.equal(await title.textContent(), first);
   await button('Play flyby').waitFor();

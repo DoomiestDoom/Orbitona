@@ -108,8 +108,9 @@ export function Discoveries({
         // Repeated native dialog cancellations can become non-cancelable.
         // Return from a subview before Escape can close the whole dialog.
         if (canGoBack && e.key === 'Escape') {
+          // Prevent native dialog cancellation even when the IME owns Escape.
           e.preventDefault();
-          back();
+          if (!e.nativeEvent.isComposing) back();
           return;
         }
         if (view !== 'flyby' || e.ctrlKey || e.metaKey || e.altKey) return;
