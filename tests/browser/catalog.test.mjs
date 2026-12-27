@@ -20,10 +20,25 @@ async function checkGravityDrop(page, button, activate) {
   const heights = await ballHeights();
   assert.ok(Math.abs(heights[0]) < 0.01 && Math.abs(heights[1] - 0.835) < 0.01);
   const clock = drop.getByRole('slider', { name: 'Elapsed time' });
+  const times = drop.locator('.drop-time span');
+  const checkClock = async (elapsed, duration) => {
+    assert.deepEqual(await times.allTextContents(), [elapsed, duration]);
+    assert.equal((await clock.getAttribute('aria-valuetext')).split(',')[0], elapsed);
+  };
   await clock.press('End');
   assert.match(await drop.getByRole('status').textContent(), /2\.08 s before/);
   await clock.press('Home');
   assert.equal(await readings.first().textContent(), '10.00 m');
+  await checkClock('0.000 s', '3.509 s');
+  await clock.press('ArrowRight');
+  await checkClock('0.004 s', '3.509 s');
+
+  const height = drop.getByRole('combobox', { name: 'Release height' });
+  await height.selectOption('100');
+  await checkClock('0.00 s', '11.10 s');
+  await clock.press('ArrowRight');
+  await checkClock('0.01 s', '11.10 s');
+  await height.selectOption('10');
 
   await activate('Toss');
   const speed = drop.getByRole('combobox', { name: 'Launch speed' });
@@ -56,10 +71,13 @@ async function checkGravityDrop(page, button, activate) {
   assert.deepEqual(await moonMotion(), ['500', 'At peak', '0.00 m/s']);
   await clock.press('ArrowLeft');
   assert.deepEqual(await moonMotion(), ['499', 'Rising', '<0.01 m/s']);
+  await checkClock('1.229 s', '2.463 s');
   await clock.press('ArrowRight');
   assert.deepEqual(await moonMotion(), ['500', 'At peak', '0.00 m/s']);
+  await checkClock('1.231 s', '2.463 s');
   await clock.press('ArrowRight');
   assert.deepEqual(await moonMotion(), ['501', 'Falling', '<0.01 m/s']);
+  await checkClock('1.234 s', '2.463 s');
   await clock.press('Home');
   assert.equal(await clock.inputValue(), '0');
 
@@ -69,7 +87,7 @@ async function checkGravityDrop(page, button, activate) {
   assert.equal(await button('Drop both').count(), 1);
 
   await world('Right').selectOption('Mars');
-  await drop.getByRole('combobox', { name: 'Release height' }).selectOption('1');
+  await height.selectOption('1');
   await activate('Drop both');
   await button('Replay').waitFor();
   assert.equal(await readings.nth(2).textContent(), '0.73 s');
@@ -77,9 +95,8 @@ async function checkGravityDrop(page, button, activate) {
   // Mercury is still falling when Mars lands, just 3 ms before it.
   await world('Left').selectOption('Mercury');
   await activate('First landing');
-  const times = drop.locator('.drop-time span');
-  assert.deepEqual(await times.allTextContents(), ['0.732 s', '0.735 s']);
-  assert.equal(await clock.getAttribute('aria-valuetext'), '0.732 s, Mercury 0.01 m, Mars landed');
+  assert.deepEqual(await times.allTextContents(), ['0.7325 s', '0.7350 s']);
+  assert.equal(await clock.getAttribute('aria-valuetext'), '0.7325 s, Mercury 0.01 m, Mars landed');
   assert.equal(await readings.nth(2).textContent(), '0.732 s');
   await clock.press('End');
   assert.equal(await readings.first().textContent(), '0.735 s');
@@ -90,11 +107,22 @@ async function checkGravityDrop(page, button, activate) {
   await speed.selectOption('1');
   await drop.getByRole('button', { name: /on Mercury, jump to 0\.270 s/ }).waitFor();
   await drop.getByRole('button', { name: /on Mars, jump to 0\.268 s/ }).press('Enter');
-  assert.deepEqual(await times.allTextContents(), ['0.268 s', '0.540 s']);
+  await checkClock('0.2682 s', '0.5402 s');
   assert.match(await drop.getByRole('status').textContent(), /On Mars .* after 0\.268 s/);
   await clock.press('End');
   assert.equal(await readings.first().textContent(), '0.540 s');
   assert.equal(await readings.nth(2).textContent(), '0.536 s');
+
+  // At 1 m/s on Earth and Venus, each step is less than a millisecond.
+  await world('Left').selectOption('Earth');
+  await world('Right').selectOption('Venus');
+  await checkClock('0.0000 s', '0.2255 s');
+  await clock.press('ArrowRight');
+  await checkClock('0.0002 s', '0.2255 s');
+  await clock.press('ArrowRight');
+  await checkClock('0.0005 s', '0.2255 s');
+  await clock.press('End');
+  await checkClock('0.2255 s', '0.2255 s');
 
   await page.keyboard.press('Escape');
   await page.locator('.inspect .drop-link:focus').waitFor();

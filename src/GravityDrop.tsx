@@ -156,6 +156,10 @@ export function GravityDrop({
   const gap = duration - contact;
   const closeFinish = gap < 0.01;
   const seconds = (s: number) => s.toFixed(closeFinish ? 3 : 2) + ' s';
+  // Keep all 1000 slider steps distinct, even on flights shorter than a second.
+  const clockDigits = duration < 1 ? 4 : duration < 10 ? 3 : 2;
+  const clockTime = (s: number) => s.toFixed(clockDigits) + ' s';
+  const elapsedText = clockTime(elapsed);
   const scale = 'peakHeight' in longest ? longest.peakHeight : height;
   const finished = elapsed >= duration;
   const seek = (time: number) => setClock({ elapsed: time, playing: false });
@@ -276,18 +280,18 @@ export function GravityDrop({
         </div>
         <div className="drop-controls">
           <div className="drop-time">
-            <span>{seconds(elapsed)}</span>
+            <span>{elapsedText}</span>
             <input
               type="range" min={0} max={1000} step={1}
               aria-label="Elapsed time"
-              aria-valuetext={[seconds(elapsed), ...samples.map((s, i) =>
+              aria-valuetext={[elapsedText, ...samples.map((s, i) =>
                 pair[i].name + ' ' + (s.landed ? 'landed' : heightText(s.height) + (tossing ? ' ' + motion(s, elapsed) : ''))
               )].join(', ')}
               value={Math.round(1000 * elapsed / duration)}
               onPointerDown={() => seek(elapsed)}
               onChange={(e) => seek((Number(e.target.value) / 1000) * duration)}
             />
-            <span>{seconds(duration)}</span>
+            <span>{clockTime(duration)}</span>
           </div>
           <div className="drop-buttons">
             <button aria-label={tossing ? 'Reset toss' : 'Reset drop'} className="icon" onClick={() => seek(0)}><RotateCcw /></button>

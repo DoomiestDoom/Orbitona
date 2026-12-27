@@ -256,6 +256,7 @@
   white-space: nowrap;
 }
 .drop-time span {
+  flex-shrink: 0;
   min-width: 7ch;
 }
 .drop-time input[type='range'] {
