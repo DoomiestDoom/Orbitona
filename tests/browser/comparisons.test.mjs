@@ -212,19 +212,30 @@ offlineTest(
     assert.equal(await from.inputValue(), '6');
     assert.equal(await button('Playback speed').textContent(), speedBefore);
 
-    // Scrub the same launch through the reply and the returning echo.
+    // Two adjacent steps just before Mercury replies used to both read 3 min 50 s.
     await from.selectOption({ label: 'Sun' });
+    await to.selectOption({ label: 'Mercury' });
+    await signal.getByRole('button', { name: /^One way/ }).press('Enter');
+    for (const [step, elapsed] of [['499', '3 min 50.4 s'], ['498', '3 min 49.9 s']]) {
+      await time.press('ArrowLeft');
+      assert.equal(await time.inputValue(), step);
+      assert.equal(await signal.locator('.signal-time span').textContent(), elapsed);
+      assert.equal(await time.getAttribute('aria-valuetext'), `${elapsed}, Outbound, 0 of 9 reached`);
+    }
+
+    // Scrub the same launch through the reply and the returning echo.
     await to.selectOption({ label: 'Earth' });
+    assert.deepEqual(await times.allTextContents(), ['8 min 11 s', '16 min 21 s']);
     await signal.getByRole('button', { name: /^One way/ }).tap();
     assert.equal(await time.inputValue(), '500');
-    assert.equal(await time.getAttribute('aria-valuetext'), '8 min 11 s, Instant reply, 3 of 9 reached');
+    assert.equal(await time.getAttribute('aria-valuetext'), '8 min 10.7 s, Instant reply, 3 of 9 reached');
     await button('Moon, 8 min 12 s, in transit').waitFor();
     await time.press('ArrowRight');
     await time.press('ArrowRight');
     await button('Moon, 8 min 12 s, reached').waitFor();
     assert.match(await time.getAttribute('aria-valuetext'), /Returning, 4 of 9 reached/);
     await signal.getByRole('button', { name: /^Round trip/ }).press('Enter');
-    assert.equal(await time.getAttribute('aria-valuetext'), '16 min 21 s, Echo received, 5 of 9 reached');
+    assert.equal(await time.getAttribute('aria-valuetext'), '16 min 21.4 s, Echo received, 5 of 9 reached');
     await time.press('Home');
     assert.equal(await time.getAttribute('aria-valuetext'), '0.00 s, Outbound, 0 of 9 reached');
     await activate('Cancel pulse');

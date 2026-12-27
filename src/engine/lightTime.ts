@@ -54,6 +54,19 @@ export function formatDelay(seconds: number) {
   );
 }
 
+// Each slider step spans 1/1000 of the round trip. Round before splitting
+// minutes so the clock carries into the next minute instead of showing 60 s.
+export function formatPulseElapsed(elapsed: number, duration: number) {
+  if (duration < 10) return elapsed.toFixed(3) + ' s';
+  if (duration >= 1000 || elapsed < 10) return formatDelay(elapsed);
+  const digits = duration < 100 ? 2 : 1;
+  const scale = 10 ** digits;
+  const ticks = Math.round(elapsed * scale);
+  const minutes = Math.floor(ticks / (60 * scale));
+  const seconds = (ticks % (60 * scale)) / scale;
+  return (minutes ? minutes + ' min ' : '') + seconds.toFixed(digits) + ' s';
+}
+
 // The Moon plays at real speed. For longer trips pick a readable time scale
 // that keeps the complete demonstration under eight seconds.
 export function pulseRate(oneWay: number) {

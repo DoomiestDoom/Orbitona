@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Vector3 } from 'three';
-import { formatDelay, lightSeconds, pulseAt, pulseRate, signalRoute, solarReadings } from '../src/engine/lightTime.ts';
+import {
+  formatDelay, formatPulseElapsed, lightSeconds, pulseAt, pulseRate, signalRoute, solarReadings,
+} from '../src/engine/lightTime.ts';
 import { KM_PER_UNIT, solarBodies } from '../src/engine/solar.ts';
 
 test('the 1 January 2026 reference positions give geometric light times from Earth', () => {
@@ -96,6 +98,24 @@ test('light delays round before splitting into hours, minutes and seconds', () =
   assert.equal(formatDelay(59.5), '1 min 0 s');
   assert.equal(formatDelay(3599.49), '59 min 59 s');
   assert.equal(formatDelay(3599.5), '1 h 0 min 0 s');
+});
+
+test('the pulse clock keeps fractional seconds and carries rounded minutes', () => {
+  assert.equal(formatPulseElapsed(10, 10), '10.00 s');
+  assert.equal(formatPulseElapsed(59.996, 99), '1 min 0.00 s');
+  assert.equal(formatPulseElapsed(59.96, 100), '1 min 0.0 s');
+  assert.equal(formatPulseElapsed(9.876, 100), '9.88 s');
+  assert.equal(formatPulseElapsed(490.685, 999), '8 min 10.7 s');
+  assert.equal(formatPulseElapsed(490.685, 1000), '8 min 11 s');
+});
+
+test('each pulse slider step has a distinct time on intermediate round trips', () => {
+  const rows = solarReadings(solarBodies().map((b, i) => ({ ...b, id: i + 1 })));
+  const fromSun = (index) => 2 * lightSeconds(signalRoute(rows, 0, index).target.km);
+  for (const duration of [10, 99.999, 100, fromSun(1), fromSun(3), 999.999, 1000]) {
+    const labels = Array.from({ length: 1001 }, (_, i) => formatPulseElapsed(i / 1000 * duration, duration));
+    assert.equal(new Set(labels).size, labels.length, duration + ' s round trip');
+  }
 });
 
 test('the pulse uses real time for the Moon and accelerates long round trips', () => {

@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeftRight, ArrowRight, Check, ChevronRight, CornerDownLeft, Pause, Play, Radio, Send, X } from 'lucide-react';
-import { formatDelay, lightSeconds, pulseAt, pulseRate, signalRoute } from './engine/lightTime';
+import { formatDelay, formatPulseElapsed, lightSeconds, pulseAt, pulseRate, signalRoute } from './engine/lightTime';
 import { solarMap } from './engine/surfaceMaps';
 import type { SolarReading } from './types';
 import './lightTime.css';
@@ -93,10 +93,9 @@ function Pulse({ live, sendTo }: { live: Route; sendTo: (to: number) => void }) 
   }, [finished, flight?.playing]);
 
   const arrivals = reached + ' of ' + targets.length + ' reached';
-  // On trips under 10 seconds each of the 1000 steps is shorter than 0.01 s.
-  const elapsedText = duration < 10 ? elapsed.toFixed(3) + ' s' : formatDelay(elapsed);
+  const elapsedText = formatPulseElapsed(elapsed, duration);
   // Keep the track still when the elapsed time gains minutes or hours.
-  const clockWidth = duration >= 3600 ? 15 : duration >= 60 ? 11 : duration >= 10 ? 7 : 8;
+  const clockWidth = duration >= 3600 ? 15 : duration >= 1000 ? 11 : duration >= 10 ? 13 : 8;
   return (
     <>
       <div className="signal">
