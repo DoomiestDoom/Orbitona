@@ -2,12 +2,11 @@ import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
 import { ArrowUpRight, Circle, Pause, Play, RotateCcw } from 'lucide-react';
 import { SOLAR_DATA } from './engine/solarData';
 import { formatSpinTime } from './engine/solarRotation';
-import { formatSpinSpeed, spinPair, spinParallel, spinPose } from './engine/spinComparison';
+import { formatSpinAngle, formatSpinSpeed, spinPair, spinParallel, spinPose } from './engine/spinComparison';
 import type { Disk } from './engine/sizeComparison';
 import type { SizeScene } from './engine/sizeScene';
 
 const name = (index: number) => SOLAR_DATA[index].name;
-const degrees = (value: number) => value.toFixed(2) + '°';
 const subject = (index: number) => (index === 0 || index === 9 ? 'the ' : '') + name(index);
 const playbackMs = 10000;
 
@@ -19,10 +18,11 @@ function describeLatitude(latitude: number) {
   return angle + (angle === 1 ? ' degree ' : ' degrees ') + (latitude > 0 ? 'north' : 'south');
 }
 
-function SpinAxis({ disk, index, pose, parallel }: {
+function SpinAxis({ disk, index, pose, angle, parallel }: {
   disk: Disk;
   index: number;
   pose: ReturnType<typeof spinPose>;
+  angle: string;
   parallel: ReturnType<typeof spinParallel>;
 }) {
   const { x, y, radius: r } = disk;
@@ -61,7 +61,7 @@ function SpinAxis({ disk, index, pose, parallel }: {
         </g>
       </svg>
       <span style={{ top: pole + 1 }}>
-        <em>{name(index)}</em> <b>{degrees(pose.degrees)}</b>
+        <em>{name(index)}</em> <b>{angle}</b>
       </span>
     </div>
   );
@@ -80,6 +80,8 @@ export function SpinView({ pair, scene, stage, disks, latitude, setLatitude }: {
   const { first, second, duration } = spinPair(...pair);
   const hours = duration * progress;
   const poses = pair.map((index) => spinPose(index, hours));
+  const slowerTotal = spinPose(second, duration).degrees;
+  const angles = poses.map((pose, i) => formatSpinAngle(pose.degrees, pair[i] === second ? slowerTotal : 360));
   const parallels = pair.map((index) => spinParallel(index, latitude));
   const speeds = parallels.map((p) => formatSpinSpeed(p.kmh));
   const latitudeText = latitude === 0 ? '0°' : Math.abs(latitude) + (latitude > 0 ? '° N' : '° S');
@@ -121,7 +123,7 @@ export function SpinView({ pair, scene, stage, disks, latitude, setLatitude }: {
     <>
       <div className="spin-stage" ref={stage}>
         {disks?.map((disk, i) => (
-          <SpinAxis key={pair[i]} disk={disk} index={pair[i]} pose={poses[i]} parallel={parallels[i]} />
+          <SpinAxis key={pair[i]} disk={disk} index={pair[i]} pose={poses[i]} angle={angles[i]} parallel={parallels[i]} />
         ))}
       </div>
       <div className="spin-caption">
@@ -146,7 +148,7 @@ export function SpinView({ pair, scene, stage, disks, latitude, setLatitude }: {
         </div>
         <p aria-live="polite">
           In one turn of {subject(first)}, {subject(second)} spins{' '}
-          <strong>{degrees(spinPose(second, duration).degrees)}</strong>.
+          <strong>{formatSpinAngle(slowerTotal, slowerTotal)}</strong>.
         </p>
         <div className="spin-controls">
           <button
@@ -159,7 +161,7 @@ export function SpinView({ pair, scene, stage, disks, latitude, setLatitude }: {
           <input
             type="range" min={0} max={1000} step={1} value={Math.round(progress * 1000)}
             aria-label="Spin time"
-            aria-valuetext={[elapsed, ...poses.map((p, i) => name(pair[i]) + ' ' + degrees(p.degrees))].join(', ')}
+            aria-valuetext={[elapsed, ...angles.map((angle, i) => name(pair[i]) + ' ' + angle)].join(', ')}
             onChange={(e) => seek(Number(e.target.value) / 1000)}
           />
           <span style={{ minWidth: formatSpinTime(duration).length + 'ch' }}>{elapsed}</span>

@@ -3,7 +3,7 @@ import test from 'node:test';
 import { Vector3 } from 'three';
 import { SOLAR_DATA } from '../src/engine/solarData.ts';
 import { formatSpinTime, solarRotationInfo } from '../src/engine/solarRotation.ts';
-import { formatSpinSpeed, spinLayout, spinPair, spinParallel, spinPose } from '../src/engine/spinComparison.ts';
+import { formatSpinAngle, formatSpinSpeed, spinLayout, spinPair, spinParallel, spinPose } from '../src/engine/spinComparison.ts';
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + ' ≠ ' + b);
 
@@ -26,6 +26,25 @@ test('both bodies share one clock until the faster finishes one sidereal turn', 
   assert.equal(formatSpinTime(solarRotationInfo(3).periodHours), '23.93 h');
   assert.equal(formatSpinTime(solarRotationInfo(2).periodHours), '243.02 days');
   assert.equal(formatSpinTime(12, spinPair(1, 2).duration), '0.50 days');
+});
+
+test('the slower spin angle distinguishes every slider step for every pair', () => {
+  assert.equal(formatSpinAngle(0.0006, 0.99), '0.0006°');
+  assert.equal(formatSpinAngle(0.001, 1), '0.001°');
+  assert.equal(formatSpinAngle(0, 9.99), '0.000°');
+  assert.equal(formatSpinAngle(0, 10), '0.00°');
+  for (const a of SOLAR_DATA.keys()) {
+    for (let b = a + 1; b < SOLAR_DATA.length; b++) {
+      const { second, duration } = spinPair(a, b);
+      const span = spinPose(second, duration).degrees;
+      const labels = new Set();
+      for (let step = 0; step <= 1000; step++) {
+        const pose = spinPose(second, duration * (step / 1000));
+        labels.add(formatSpinAngle(pose.degrees, span));
+      }
+      assert.equal(labels.size, 1001, SOLAR_DATA[a].name + ' and ' + SOLAR_DATA[b].name);
+    }
+  }
 });
 
 test('latitude changes distance traveled per turn, with stationary poles and symmetric hemispheres', () => {

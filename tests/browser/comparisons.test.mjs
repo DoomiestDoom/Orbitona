@@ -70,6 +70,18 @@ offlineTest(
     const dots = sizes.locator('.spin-axis circle');
     assert.ok(await dots.evaluateAll((list) => list.every((dot) => dot.cy.baseVal.value > 0 && dot.cx.baseVal.value === 0)));
     await latitude.press('End');
+    await choose(firstBody, 'Venus');
+    assert.equal(await sizes.locator('.spin-caption strong').textContent(), '0.6126°');
+    for (const [key, hours, venus, jupiter] of [
+      [null, '0.00', '0.0000°', '0.00°'],
+      ['ArrowRight', '0.01', '0.0006°', '0.36°'],
+      ['ArrowRight', '0.02', '0.0012°', '0.72°'],
+      ['End', '9.92', '0.6126°', '360.00°'],
+    ]) {
+      if (key) await spin.press(key);
+      assert.deepEqual(await sizes.locator('.spin-axis b').allTextContents(), [venus, jupiter]);
+      assert.equal(await spin.getAttribute('aria-valuetext'), `${hours} h, Venus ${venus}, Jupiter ${jupiter}`);
+    }
     await choose(firstBody, 'Uranus');
     await sizes.getByText('97.77° tilt · Retrograde').waitFor();
     assert.equal(await latitude.inputValue(), '90');

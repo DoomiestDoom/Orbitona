@@ -30,6 +30,12 @@ export function formatSpinSpeed(kmh: number) {
   return (kmh < 100 ? slowSpeed : speed).format(kmh) + ' km/h';
 }
 
+// Across 1000 slider steps, spans below 10° advance by less than 0.01°
+// per step, and those below 1° by less than 0.001°.
+export function formatSpinAngle(degrees: number, span: number) {
+  return degrees.toFixed(span < 1 ? 4 : span < 10 ? 3 : 2) + '°';
+}
+
 export function spinPose(index: number, hours: number) {
   const { tiltDegrees, retrograde } = solarRotationInfo(index);
   // Show each orbit edge-on with its normal up. The arrow points along
