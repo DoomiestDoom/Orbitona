@@ -194,12 +194,23 @@ offlineTest(
     await activate('Kuiper belt & TNOs');
     await activate('Back');
     const beltQuery = page.getByRole('searchbox');
+    const checkComposingEscape = async (query) => {
+      const allowed = await beltQuery.evaluate((el) =>
+        el.dispatchEvent(new KeyboardEvent('keydown', {
+          key: 'Escape', isComposing: true, bubbles: true, cancelable: true,
+        })));
+      assert.ok(allowed);
+      assert.ok(await beltQuery.isVisible());
+      assert.ok(await beltQuery.evaluate((el) => el.matches(':focus')));
+      assert.equal(await beltQuery.inputValue(), query);
+    };
     const checkOrbits = async (query, expected) => {
       await beltQuery.fill(query);
       assert.deepEqual(await page.locator('.catalog .catalog-name').allTextContents(), expected, query);
     };
     await page.locator('.catalog .choice').filter({ hasText: 'Asteroid belt' }).press('Enter');
     await checkOrbits('MPC 52', ['Europa']);
+    await checkComposingEscape('MPC 52');
     await checkOrbits('MPC 520', ['Franziska']);
     await checkOrbits('(52) Eur', ['Europa']);
     await checkOrbits('(52) Europa', ['Europa']);
@@ -211,9 +222,11 @@ offlineTest(
     await page.locator('.catalog .choice').filter({ hasText: 'Jupiter' }).press('Enter');
     await checkOrbits('MPC 52', []);
     await checkOrbits('Europa', ['Europa']);
+    await checkComposingEscape('Europa');
     await activate('Back');
     await page.locator('.catalog .choice').filter({ hasText: 'TNO moons' }).press('Enter');
-    await page.getByRole('searchbox').fill('MK2');
+    await beltQuery.fill('MK2');
+    await checkComposingEscape('MK2');
     await page.locator('.catalog .choice').filter({ hasText: 'Makemake' }).press('Enter');
     await page.getByText(/No complete orbital solution/).waitFor();
     await activate('TNO moons');
@@ -254,7 +267,8 @@ offlineTest(
     await beltQuery.fill('');
     await orbitOrder.selectOption({ label: 'Catalog order' });
     assert.equal(await topOrbit.locator('.catalog-name').textContent(), 'Pluto');
-    await activate('Close panel');
+    await beltQuery.press('Escape');
+    await page.locator('.catalog').waitFor({ state: 'detached' });
     await activate('Full system');
     await button('Inspect Saturn').waitFor();
   },

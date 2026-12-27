@@ -580,6 +580,7 @@ export default function App() {
     const keys = (e: KeyboardEvent) => {
       // Focus can briefly leave a modal when a control becomes disabled.
       if (simulation?.sceneSuspended) return;
+      if (e.isComposing) return;
       if (guiding || discovering || comparison || tour.active || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
       const key = e.key.toLowerCase();
       if (
