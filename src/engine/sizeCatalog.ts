@@ -27,7 +27,8 @@ export type SizeBody = {
 
 const local: SizeBody[] = SOLAR_DATA.map(({ name, radiusKm }, index) => ({
   index, name, radiusKm, kind: 'solar', detail: 'Solar System',
-  aliases: index === 0 ? ['Sol'] : index === 3 ? ['Terra'] : index === 9 ? ['Luna', 'The Moon', 'Earth’s Moon'] : [],
+  aliases: index === 0 ? ['Sol'] : index === 3 ? ['Terra'] :
+    index === 9 ? ['Luna', 'The Moon', 'Earth’s Moon', 'Earth Moon', 'Moon Earth', 'Earth moons'] : [],
 }));
 
 const minorPlanets: Record<string, string[]> = beltAliases;

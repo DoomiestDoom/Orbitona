@@ -115,6 +115,18 @@ test('the Solar System includes catalog radii and confirmed companions, with spi
   assert.match(catalogSize('belt/Eris').detail, /Estimated/);
 });
 
+test('Earth’s Moon supports the same parent and moon searches in size and spin comparisons', () => {
+  for (const query of ['Earth Moon', 'Moon Earth', 'Earth moons', '  eArTh-MoOn  ', 'Luna', 'Earth’s Moon']) {
+    for (const kind of [undefined, 'system', 'moon', 'solar']) {
+      assert.deepEqual(searchSizes(query, kind), [sizeBody(9)], query + ' in ' + (kind ?? 'All'));
+    }
+    for (const kind of ['planet', 'star']) {
+      assert.deepEqual(searchSizes(query, kind), [], query + ' in ' + kind);
+    }
+  }
+  assert.equal(searchSizes('Earth')[0], sizeBody(3));
+});
+
 test('shared names, planet designations and companion aliases lead to the correct physical body', () => {
   assert.deepEqual(searchSizes('Europa').slice(0, 2).map((x) => x.name), ['Europa', '(52) Europa']);
   assert.equal(searchSizes('Europa', 'main')[0], catalogSize('belt/Europa'));

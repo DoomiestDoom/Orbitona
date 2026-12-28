@@ -40,6 +40,8 @@ offlineTest(
     await closest.tap();
     assert.match(await page.locator('#size-reference').textContent(), /Sirius B/);
     await search.press('Escape');
+    await choose(secondBody, 'Earth Moon');
+    assert.match(await secondBody.textContent(), /Moon/);
     await choose(secondBody, 'Jupiter');
     await sizes.getByText(/Jupiter has 10\.97× the diameter and 1,321× the volume of Earth/).waitFor();
     await activate('Overlay');
