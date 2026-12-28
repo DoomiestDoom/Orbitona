@@ -12,6 +12,7 @@ import {
   confirmed,
   CompanionLinks,
   matchesBeltAlias,
+  matchesMoonPair,
   searchKey,
   searchMoon,
   SystemPanel,
@@ -150,6 +151,7 @@ function CatalogGroupView({
       ? entries.filter(
           (item) =>
             searchKey(item.name).includes(term) ||
+            (moons && matchesMoonPair(host, item.name, term)) ||
             (typeof group !== 'number' && matchesBeltAlias(item.name, term)) ||
             (group === 'kuiper' && systemFor(item.name)?.moons.some((m) => searchMoon(item.name, m, term))),
         )

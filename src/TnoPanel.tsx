@@ -51,11 +51,20 @@ export function matchesBeltAlias(name: string, term: string) {
     (number !== name && (number + searchKey(name)).startsWith(term));
 }
 
+// Match complete pairs like “Eris · Dysnomia” without finding fragments across the two names.
+export function matchesMoonPair(host: string, moon: string, term: string) {
+  const primary = searchKey(host);
+  const satellite = searchKey(moon);
+  if (!primary || !satellite) return false;
+  const pair = (a: string, b: string) => term === a + b || term === a + '·' + b || term === a + '&' + b;
+  return pair(primary, satellite) || pair(satellite, primary);
+}
+
 export function searchMoon(host: string, member: Member, term: string) {
   const row = member.record;
   return [host, member.name, row?.designation, row?.number, ...(row?.aliases ?? [])].some(
     (s) => s && searchKey(s).includes(term),
-  );
+  ) || matchesMoonPair(host, member.name, term);
 }
 
 type Select = (focus: CatalogFocus | null) => void;

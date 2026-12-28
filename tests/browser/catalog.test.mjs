@@ -263,6 +263,7 @@ offlineTest(
     };
     await page.locator('.catalog .choice').filter({ hasText: 'Asteroid belt' }).press('Enter');
     await checkBlankAndPunctuation();
+    await checkOrbits('Jupiter Europa', []);
     await checkOrbits('MPC 52', ['Europa']);
     await checkComposingEscape('MPC 52');
     await checkOrbits('MPC 520', ['Franziska']);
@@ -275,6 +276,11 @@ offlineTest(
     await activate('Back');
     await page.locator('.catalog .choice').filter({ hasText: 'Jupiter' }).press('Enter');
     await checkOrbits('MPC 52', []);
+    await checkOrbits('Jupiter Europa', ['Europa']);
+    await checkOrbits('Europa Jupiter', ['Europa']);
+    await checkOrbits('Jupiter & Io', ['Io']);
+    await checkOrbits('Mars Europa', []);
+    await checkOrbits('Jupiter Eur', []);
     await checkOrbits('Europa', ['Europa']);
     await checkComposingEscape('Europa');
     await activate('Back');
@@ -305,6 +311,8 @@ offlineTest(
     await checkOrbits('1930 BM', ['Pluto']);
     await checkOrbits('134340', ['Pluto']);
     await checkOrbits('Charon', ['Pluto']);
+    await checkOrbits('Eris · Dysnomia', ['Eris']);
+    await checkOrbits('Pluto & Charon', ['Pluto']);
     await checkOrbits('2001 QW322', ['2001 QW322']);
     await beltQuery.fill('2003 VB12');
     await topOrbit.filter({ hasText: 'Sedna' }).press('Enter');

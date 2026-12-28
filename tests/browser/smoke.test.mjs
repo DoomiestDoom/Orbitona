@@ -160,7 +160,14 @@ offlineTest(
     }
     await checkMoons('MPC 13434', []);
     await checkMoons('MPC 50000', ['Quaoar/Weywot']);
+    await checkMoons('Pluto & Charon', ['Pluto/Charon']);
+    await checkMoons('Charon Pluto', ['Pluto/Charon']);
+    await checkMoons('Eris · Dysnomia', ['Eris/Dysnomia']);
+    await checkMoons('Huya companion', ['Huya/Companion']);
+    await checkMoons('Pluto Dysnomia', []);
+    await checkMoons('Quaoar companion', []);
     await activate('All');
+    await checkMoons('Quaoar companion', ['Quaoar/Companion']);
     await checkMoons('MPC 50000', ['Quaoar/Weywot', 'Quaoar/Companion']);
     await activate('Orbits');
     await checkMoons('1930 BM', pluto);
