@@ -145,6 +145,7 @@ function CatalogGroupView({
   const entry = name && entries.find((item) => item.name === name);
   const matches = useMemo(() => {
     const term = searchKey(query);
+    if (!term && query.trim()) return [];
     const filtered = term
       ? entries.filter(
           (item) =>

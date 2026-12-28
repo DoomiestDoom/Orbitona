@@ -254,7 +254,15 @@ offlineTest(
       await beltQuery.fill(query);
       assert.deepEqual(await page.locator('.catalog .catalog-name').allTextContents(), expected, query);
     };
+    const checkBlankAndPunctuation = async () => {
+      await beltQuery.waitFor();
+      const initial = await page.locator('.catalog .catalog-name').allTextContents();
+      assert.ok(initial.length);
+      await checkOrbits('---', []);
+      await checkOrbits('  ', initial);
+    };
     await page.locator('.catalog .choice').filter({ hasText: 'Asteroid belt' }).press('Enter');
+    await checkBlankAndPunctuation();
     await checkOrbits('MPC 52', ['Europa']);
     await checkComposingEscape('MPC 52');
     await checkOrbits('MPC 520', ['Franziska']);
@@ -271,6 +279,7 @@ offlineTest(
     await checkComposingEscape('Europa');
     await activate('Back');
     await page.locator('.catalog .choice').filter({ hasText: 'TNO moons' }).press('Enter');
+    await checkBlankAndPunctuation();
     await beltQuery.fill('MK2');
     await checkComposingEscape('MK2');
     await page.locator('.catalog .choice').filter({ hasText: 'Makemake' }).press('Enter');

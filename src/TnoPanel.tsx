@@ -153,9 +153,10 @@ export function TnoIndex({
 }) {
   const { query, search, limit, more, filter, setFilter, order, sort, previous } = index;
   const head = useRef<HTMLButtonElement>(null);
-  const term = searchKey(query);
   const plotted = filter === 'Orbits';
   const matches = useMemo(() => {
+    const term = searchKey(query);
+    if (!term && query.trim()) return [];
     const list = records.filter(
       ({ host, moon }) =>
         (!term || searchMoon(host, moon, term) || matchesBeltAlias(host, term)) &&
@@ -166,7 +167,7 @@ export function TnoIndex({
       list.sort((a, b) => direction * (a.moon.periodDays! - b.moon.periodDays!));
     }
     return list;
-  }, [term, filter, plotted, order]);
+  }, [query, filter, plotted, order]);
   useLayoutEffect(() => {
     const panel = head.current?.closest('.panel-content');
     if (!panel) return;
