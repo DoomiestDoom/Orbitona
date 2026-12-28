@@ -16,6 +16,15 @@ offlineTest(
     const passes = page.locator('.moon-passes button');
     const preview = page.locator('.moon-preview');
     assert.equal(await passes.count(), 3);
+    const curve = page.locator('.moon-distance .distance-graph svg');
+    await curve.scrollIntoViewIfNeeded();
+    const plot = await curve.boundingBox();
+    assert.ok(plot);
+    const last = Number(await graph.getAttribute('max'));
+    for (const fraction of [0.1, 0.9]) {
+      await page.touchscreen.tap(plot.x + plot.width * fraction, plot.y + plot.height - 4);
+      assert.ok(Math.abs(Number(await graph.inputValue()) / last - fraction) < 0.01);
+    }
     await passes.nth(1).tap();
     assert.match(await graph.getAttribute('aria-valuetext'), /13 Jan 2026 · 20:48:00 TDB · 405,438 km · 29.46 arcminutes/);
     // Chrome can keep :active briefly after a tap. The HUD scales a pressed

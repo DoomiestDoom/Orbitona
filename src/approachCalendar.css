@@ -313,8 +313,20 @@
 .distance-graph input[type='range'] {
   opacity: 0;
   margin: 0;
+  padding: 0;
+  border: 0;
+  appearance: none;
   touch-action: pan-y;
   cursor: ew-resize;
+}
+/* The plot draws the cursor. Match the slider travel to the full time axis. */
+.distance-graph input::-webkit-slider-thumb {
+  appearance: none;
+  width: 1px;
+}
+.distance-graph input::-moz-range-thumb {
+  width: 1px;
+  border: 0;
 }
 .distance-dates {
   grid-column: 2;

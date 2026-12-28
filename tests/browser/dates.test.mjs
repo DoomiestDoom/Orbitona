@@ -67,6 +67,14 @@ async function checkApproaches(page, button, activate) {
   );
   assert.deepEqual(shadows, [[true, true, false], [false, true, true]]);
   assert.match(await panel.getByRole('status').textContent(), /0\.6% lit · 61\.2″ wide/);
+  const curve = panel.locator('.distance-graph svg');
+  await curve.scrollIntoViewIfNeeded();
+  const plot = await curve.boundingBox();
+  assert.ok(plot);
+  for (const [fraction, days] of [[0.1, '-24'], [0.9, '24']]) {
+    await page.touchscreen.tap(plot.x + plot.width * fraction, plot.y + plot.height - 4);
+    assert.equal(await chart.inputValue(), days);
+  }
   await phases.getByRole('button', { name: /25 Sep 2026 · 20\.3% lit · 43\.6 arcseconds/ }).tap();
   assert.equal(await chart.inputValue(), '-30');
   assert.ok(Math.abs(await width() / largest - 43.6 / 61.2) < 0.01);
