@@ -104,7 +104,22 @@ async function checkGravityDrop(page, button, activate) {
   assert.match(await drop.getByRole('status').textContent(), /Mars lands 3 ms before/);
 
   await activate('Toss');
+  // Both peaks round to 0.54 m at centimeter precision.
+  await speed.selectOption('2');
+  assert.deepEqual(await drop.locator('.drop-peak b').allTextContents(), ['0.540 m', '0.536 m']);
+  assert.equal(await readings.nth(2).textContent(), '0.000 m');
+  await clock.press('ArrowRight');
+  assert.equal(await readings.first().textContent(), '0.002 m');
+  await drop.getByRole('button', { name: /^Peak 0\.536 m on Mars/ }).press('Enter');
+  assert.deepEqual(await readings.allTextContents(), ['0.540 m', '0.01 m/s', '0.536 m', '0.00 m/s']);
+  assert.match(await clock.getAttribute('aria-valuetext'), /Mercury 0\.540 m Rising, Mars 0\.536 m At peak/);
+  assert.match(await drop.getByRole('status').textContent(), /On Mars the ball reaches 0\.536 m/);
+  // At the last slider step before landing, the ball on Mars is still 0.000374 m above ground.
+  await clock.fill('993');
+  assert.equal(await readings.nth(2).textContent(), '<0.001 m');
+
   await speed.selectOption('1');
+  assert.deepEqual(await drop.locator('.drop-peak b').allTextContents(), ['0.14 m', '0.13 m']);
   await drop.getByRole('button', { name: /on Mercury, jump to 0\.270 s/ }).waitFor();
   await drop.getByRole('button', { name: /on Mars, jump to 0\.268 s/ }).press('Enter');
   await checkClock('0.2682 s', '0.5402 s');

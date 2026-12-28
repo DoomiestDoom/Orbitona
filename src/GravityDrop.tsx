@@ -15,8 +15,10 @@ const palette: Record<string, string> = {
   Titan: '#ffa35c', Triton: '#97c3ff', Pluto: '#f0b39d', Charon: '#b3a9ef',
 };
 
-const formatReading = (value: number) => value > 0 && value < 0.005 ? '<0.01' : value.toFixed(2);
-const heightText = (m: number) => formatReading(m) + ' m';
+const formatReading = (value: number, digits: 2 | 3 = 2) => {
+  const unit = 1 / 10 ** digits;
+  return value > 0 && value < unit / 2 ? '<' + unit : value.toFixed(digits);
+};
 const place = (world: World) => world === moon ? 'the Moon' : world.name;
 
 function motion(sample: Sample, elapsed: number) {
@@ -55,7 +57,7 @@ const Landscape = memo(function Landscape({ world }: { world: World }) {
 });
 
 function Lane({
-  world, label, choose, height, sample, elapsed, seek, seconds,
+  world, label, choose, height, sample, elapsed, seek, seconds, heightText,
 }: {
   world: World;
   label: string;
@@ -65,6 +67,7 @@ function Lane({
   elapsed: number;
   seek: (time: number) => void;
   seconds: (s: number) => string;
+  heightText: (m: number) => string;
 }) {
   const progress = 1 - sample.height / height;
   const tossSample = 'peakTime' in sample ? sample : null;
@@ -147,6 +150,11 @@ export function GravityDrop({
   const sampleAt = (world: World, time: number): Sample => tossing
     ? toss(world.gravity, speed, time) : fall(world.gravity, height, time);
   const samples = pair.map((w) => sampleAt(w, elapsed));
+  // Use millimeter precision throughout the toss when centimeters would hide the difference.
+  const [left, right] = samples;
+  const closePeaks = 'peakHeight' in left && 'peakHeight' in right &&
+    formatReading(left.peakHeight) === formatReading(right.peakHeight);
+  const heightText = (m: number) => formatReading(m, closePeaks ? 3 : 2) + ' m';
   const first = a.gravity > b.gravity ? 0 : 1;
   const last = 1 - first;
   const contact = samples[first].duration;
@@ -274,7 +282,7 @@ export function GravityDrop({
             <Lane
               key={i} world={world} label={i ? 'Right world' : 'Left world'}
               choose={(next) => choose(i, next)} height={scale} sample={samples[i]}
-              elapsed={elapsed} seek={seek} seconds={seconds}
+              elapsed={elapsed} seek={seek} seconds={seconds} heightText={heightText}
             />
           ))}
         </div>
