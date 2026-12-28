@@ -1,10 +1,12 @@
 import { Vector3 } from 'three';
-import { dayOf, MAX_DAY, MIN_DAY } from './calendar.ts';
+import { dayOf, MAX_DAY, MIN_DAY, yearAt } from './calendar.ts';
 import type { PlanetPaths } from './planetPaths.ts';
 import { KM_PER_UNIT } from './solar.ts';
 import { SOLAR_DATA } from './solarData.ts';
 
 export type Approach = { index: number; day: number; km: number };
+const firstYear = yearAt(MIN_DAY);
+const lastYear = yearAt(MAX_DAY);
 
 // Simultaneous geometric distance from Earth's center. As in PlanetPaths,
 // Mars and the giant planets use their planet–moon system barycenters.
@@ -36,7 +38,7 @@ export function planetDisk(paths: PlanetPaths, index: number, day: number) {
 }
 
 export function closestApproaches(paths: PlanetPaths, year: number): Approach[] {
-  if (!Number.isInteger(year) || year < 1850 || year > 2149) return [];
+  if (!Number.isInteger(year) || year < firstYear || year > lastYear) return [];
   const start = dayOf(year + '-01-01');
   const end = dayOf(year + 1 + '-01-01');
   const events: Approach[] = [];
@@ -69,4 +71,24 @@ export function closestApproaches(paths: PlanetPaths, year: number): Approach[] 
     }
   }
   return events.sort((a, b) => a.day - b.day);
+}
+
+// Keep the years a visitor explores for the lifetime of the preview. The
+// list and both directions of travel share the same refined instants.
+export function approachCalendar(paths: PlanetPaths) {
+  const years = new Map<number, Approach[]>();
+  function inYear(year: number) {
+    if (!years.has(year)) years.set(year, closestApproaches(paths, year));
+    return years.get(year)!;
+  }
+  function adjacent(event: Approach, direction: -1 | 1) {
+    // Mercury can return within the year. Mars can skip two entire years.
+    for (let year = yearAt(event.day); year >= firstYear && year <= lastYear; year += direction) {
+      const matches = inYear(year).filter((other) =>
+        other.index === event.index && (other.day - event.day) * direction > 0
+      );
+      if (matches.length) return direction > 0 ? matches[0] : matches.at(-1);
+    }
+  }
+  return { inYear, adjacent };
 }

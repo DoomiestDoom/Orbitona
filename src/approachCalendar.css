@@ -136,10 +136,64 @@
   align-self: center;
   min-width: 0;
 }
+.approach-curve {
+  container-type: inline-size;
+}
+.approach-passes {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+.approach-passes button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  white-space: nowrap;
+  border-radius: 9px;
+  font: 500 12px var(--mono);
+  color: var(--amber);
+}
+.approach-passes button:last-child {
+  justify-content: end;
+}
+.approach-passes svg {
+  width: 17px;
+}
+.approach-passes [aria-disabled='true'] {
+  color: var(--dim);
+  cursor: default;
+}
+.approach-passes strong {
+  font: 600 22px 'Space Grotesk Variable', sans-serif;
+}
+@container (max-width: 312px) {
+  .approach-passes button {
+    gap: 1px;
+    font-size: 11px;
+  }
+  .approach-passes strong {
+    font-size: 18px;
+  }
+}
+@container (max-width: 275px) {
+  .approach-passes time span {
+    display: none;
+  }
+  .approach-passes button {
+    font-size: 10px;
+  }
+  .approach-passes svg {
+    width: 13px;
+  }
+  .approach-passes [aria-disabled='true'] svg {
+    display: none;
+  }
+}
 .approach-readout {
   gap: 22px;
   justify-content: center;
-  padding: 8px 0 14px;
+  padding: 5px 0 12px;
 }
 .approach-readout > div {
   flex-basis: 182px;
@@ -182,11 +236,6 @@
 }
 .approach-phases button:focus-visible {
   outline-offset: -2px;
-}
-.approach-readout strong {
-  display: block;
-  font: 600 23px 'Space Grotesk Variable', sans-serif;
-  margin-bottom: 2px;
 }
 .approach-readout b {
   display: block;
@@ -292,6 +341,7 @@
   .approach-link:hover,
   .approach-list [aria-pressed='false']:hover,
   .approach-phases [aria-pressed='false']:hover,
+  .approach-passes [aria-disabled='false']:hover,
   .approach-year button:enabled:hover,
   .approach-tools button:enabled:hover {
     background: #d5e5ff17;
@@ -319,12 +369,11 @@
   .approach-list time {
     font-size: 11px;
   }
-  .approach-readout {
-    padding: 10px 0;
+  .approach-passes {
     margin-top: 6px;
     border-top: 1px solid var(--rule);
   }
-  .approach-readout strong {
+  .approach-passes strong {
     font-size: 20px;
   }
   .distance-graph {
@@ -332,13 +381,21 @@
   }
 }
 @media (max-width: 374px), (max-height: 740px), (max-width: 699px) and (max-height: 840px) {
+  .approach-link small {
+    font-size: 11px;
+  }
+  .distance-graph {
+    height: 62px;
+  }
+  .distance-plot {
+    font-size: 10px;
+  }
+}
+@media (max-width: 374px), (max-height: 740px), (max-width: 699px) and (max-height: 880px) {
   .app .panel.approaches {
     padding: 8px 12px 12px;
     bottom: var(--bottom);
     max-height: calc(100% - var(--top) - var(--bottom) - 20px);
-  }
-  .approach-link small {
-    font-size: 11px;
   }
   .approaches .panel-content {
     column-gap: 14px;
@@ -355,10 +412,12 @@
   .approach-list .signal-world {
     width: 14px;
   }
+  .approach-passes button {
+    min-height: 36px;
+  }
   .approach-readout {
-    margin-top: 6px;
     gap: 16px;
-    padding: 6px 0;
+    padding: 0 0 6px;
   }
   .approach-readout .phase-disk {
     width: 68px;
@@ -374,7 +433,7 @@
   .approach-phases .phase-disk {
     width: 25px;
   }
-  .approach-readout strong {
+  .approach-passes strong {
     font-size: 18px;
   }
   .approach-readout b {
@@ -383,12 +442,6 @@
   }
   .approach-readout time, .approach-readout span, .approach-readout .disk-label {
     font-size: 11px;
-  }
-  .distance-graph {
-    height: 62px;
-  }
-  .distance-plot {
-    font-size: 10px;
   }
   .approaches .note {
     font-size: 11px;
@@ -424,7 +477,7 @@
 }
 @media (min-width: 460px) and (orientation: landscape) and (max-height: 470px) {
   .approaches .panel-content {
-    grid-template-columns: minmax(196px, 1fr) minmax(0, 1.25fr);
+    grid-template-columns: minmax(180px, 1fr) minmax(0, 1.25fr);
     grid-template-rows: auto auto auto auto;
   }
   .approach-detail {
@@ -446,9 +499,8 @@
     gap: 4px;
     padding: 9px 3px;
   }
-  .approach-readout {
+  .approach-passes {
     margin: 0;
-    padding-top: 0;
     border-top: 0;
   }
   .distance-tip {
@@ -496,6 +548,12 @@
   }
 }
 @media (max-height: 340px) {
+  .approaches .panel-content {
+    padding-block: 4px;
+  }
+  .approach-passes button {
+    min-height: 32px;
+  }
   .approaches .distance-dates {
     display: none;
   }
@@ -504,6 +562,18 @@
   }
 }
 @media (forced-colors: active) {
+  .phase-disk svg {
+    forced-color-adjust: none;
+  }
+  .approach-passes [aria-disabled='true'] {
+    color: GrayText;
+  }
+  .approach-list [aria-pressed='true'],
+  .approach-phases [aria-pressed='true'] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
   .distance-graph svg, .distance-graph i {
     forced-color-adjust: none;
   }

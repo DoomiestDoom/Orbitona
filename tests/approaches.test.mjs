@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { Vector3 } from 'three';
-import { closestApproaches, distanceKm, planetDisk } from '../src/engine/approaches.ts';
+import { approachCalendar, closestApproaches, distanceKm, planetDisk } from '../src/engine/approaches.ts';
 import { dayOf, isoDay, MAX_DAY, MIN_DAY, PlanetCalendar, yearAt } from '../src/engine/calendar.ts';
 import { PlanetPaths } from '../src/engine/planetPaths.ts';
 import { AU_KM, SOLAR_DATA } from '../src/engine/solarData.ts';
@@ -100,5 +100,30 @@ test('the refined TDB instant determines the year across midnight and calendar b
   for (const year of [1849, 2150, 2024.5, NaN]) assert.deepEqual(closestApproaches(paths, year), []);
   for (const day of [MIN_DAY - 1, MAX_DAY + 1, NaN]) {
     assert.throws(() => distanceKm(paths, 1, day), RangeError);
+  }
+});
+
+test('a planet can return in the same year or skip two entire years between passes', () => {
+  const { inYear, adjacent } = approachCalendar(paths);
+  const mercury = inYear(2026).filter((pass) => pass.index === 1);
+  assert.equal(mercury.length, 3);
+  assert.equal(adjacent(mercury[1], -1), mercury[0]);
+  assert.equal(adjacent(mercury[1], 1), mercury[2]);
+  const mars = inYear(2007).find((pass) => pass.index === 4);
+  const next = adjacent(mars, 1);
+  assert.equal(isoDay(next.day), '2010-01-27');
+  assert.equal(next.index, 4);
+  assert.equal(adjacent(next, -1), mars);
+});
+
+test('pass navigation stops at the first and last encounter of each planet', () => {
+  const { inYear, adjacent } = approachCalendar(paths);
+  for (const index of [1, 2, 4, 5, 6, 7, 8]) {
+    const first = inYear(index === 4 ? 1852 : 1850).find((pass) => pass.index === index);
+    const last = inYear(index === 4 ? 2148 : 2149).filter((pass) => pass.index === index).at(-1);
+    assert.equal(adjacent(first, -1), undefined);
+    assert.equal(adjacent(last, 1), undefined);
+    assert.equal(adjacent(adjacent(first, 1), -1), first);
+    assert.equal(adjacent(adjacent(last, -1), 1), last);
   }
 });

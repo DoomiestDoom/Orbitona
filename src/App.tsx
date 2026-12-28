@@ -1075,7 +1075,7 @@ export default function App() {
             {preset === 'solar' ? (
               <button
                 className="date-button"
-                data-guide="Drag through a day or set the hour, minute and second in TDB. In Moon phases, choose Distance to compare close and distant passes. Try Closest approaches for planets. Go to date pauses there. Now returns to the present."
+                data-guide="Drag through a day or set the hour, minute and second in TDB. Try Moon phases → Distance or open Closest approaches. Choose 2003 → Mars and tap the date on the right to see Mars shrink in 2005. Go to date pauses there. Now returns to the present."
                 aria-label="Simulation date"
                 aria-description={dateDescription(days)}
                 title={stats?.solarView?.moon && phaseLabel(stats.solarView.moon)}

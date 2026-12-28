@@ -1,6 +1,6 @@
 import { memo, useCallback, useMemo, useState } from 'react';
 import { ArrowLeft, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Radio, RotateCcw } from 'lucide-react';
-import { closestApproaches, planetDisk, type Approach } from './engine/approaches';
+import { approachCalendar, planetDisk, type Approach } from './engine/approaches';
 import { dayOf, MAX_DAY, MIN_DAY, solarClock, yearAt } from './engine/calendar';
 import { formatDelay, lightSeconds } from './engine/lightTime';
 import type { OrbitalEngine } from './engine/orbitalEngine';
@@ -68,10 +68,11 @@ export const ApproachCalendar = memo(function ApproachCalendar({
   close: () => void;
 }) {
   const [paths] = useState(() => engine.previewPaths());
+  const [calendar] = useState(() => approachCalendar(paths));
   const [target, select] = useState(day);
   const [offset, seek] = useState(0);
   const year = yearAt(target);
-  const events = useMemo(() => closestApproaches(paths, year), [paths, year]);
+  const events = calendar.inYear(year);
   const chosen = events.reduce((best, item) =>
     Math.abs(item.day - target) < Math.abs(best.day - target) ? item : best
   );
@@ -135,10 +136,11 @@ export const ApproachCalendar = memo(function ApproachCalendar({
       </div>
       <div className="approach-detail">
         <div className="approach-curve">
+          <PassPicker calendar={calendar} event={chosen} choose={choose} />
           <DistanceCurve paths={paths} event={chosen} offset={offset} seek={seek} />
         </div>
         <p className="note">
-          Disk widths in Earth’s sky use arcseconds (″). The scale stays fixed for each pass.
+          Disk widths in Earth’s sky use arcseconds (″). Each planet keeps the same scale across passes.
           {chosen.index >= 4 && ' Distances use the center of mass of ' + SOLAR_DATA[chosen.index].name + ' and its moons.'}
           {chosen.index === 6 && ' Rings are omitted.'}
         </p>
@@ -156,6 +158,40 @@ export const ApproachCalendar = memo(function ApproachCalendar({
 
 // The label, chart and date jump all use the same rounded TDB minute.
 const approachMinute = (event: Approach) => Math.round(event.day * 1440) / 1440;
+
+const PassPicker = memo(function PassPicker({ calendar, event, choose }: {
+  calendar: ReturnType<typeof approachCalendar>;
+  event: Approach;
+  choose: (day: number) => void;
+}) {
+  const name = SOLAR_DATA[event.index].name;
+  const jump = (direction: -1 | 1) => {
+    const pass = calendar.adjacent(event, direction);
+    const previous = direction === -1;
+    const label = (previous ? 'Previous ' : 'Next ') + name + ' pass';
+    const limit = previous ? 'First pass' : 'Last pass';
+    const when = pass && date(approachMinute(pass));
+    return (
+      <button
+        aria-label={when ? label + ', ' + when : limit + ' of ' + name + ' in this calendar'}
+        title={pass ? label + ' · ' + when + ' · ' + millions(pass.km) + ' million km' : undefined}
+        aria-disabled={!pass}
+        onClick={() => pass && choose(pass.day)}
+      >
+        {previous && <ChevronLeft aria-hidden="true" />}
+        {when ? <time><span>{when.slice(0, 3)}</span>{when.slice(3)}</time> : limit}
+        {!previous && <ChevronRight aria-hidden="true" />}
+      </button>
+    );
+  };
+  return (
+    <div className="approach-passes" role="group" aria-label={name + ' passes'}>
+      {jump(-1)}
+      <strong>{name}</strong>
+      {jump(1)}
+    </div>
+  );
+});
 
 function sampleCurve(paths: PlanetPaths, event: Approach) {
   const center = approachMinute(event);
@@ -178,6 +214,10 @@ function sampleCurve(paths: PlanetPaths, event: Approach) {
 
 type Disk = ReturnType<typeof planetDisk>;
 
+// Arcseconds across each frame, in SOLAR_DATA order. Round up the widest
+// disk for each planet in 1850–2149 so a more distant pass looks smaller.
+const frameArcseconds = [0, 13, 64, 0, 26, 49, 21, 4.1, 2.4];
+
 function diskLabel({ illuminated, arcseconds }: Disk, spoken = false) {
   const percent = illuminated * 100;
   const lit = percent < 0.05 ? (spoken ? 'less than 0.1' : '<0.1')
@@ -187,10 +227,9 @@ function diskLabel({ illuminated, arcseconds }: Disk, spoken = false) {
 
 // The terminator is a projected semicircle. Shade the night side, then
 // turn the bright limb toward the Sun. Keep the map illustrative and fixed.
-const PhaseDisk = memo(function PhaseDisk({ index, disk, largest }: {
+const PhaseDisk = memo(function PhaseDisk({ index, disk }: {
   index: number;
   disk: Disk;
-  largest: number;
 }) {
   const edge = disk.illuminated * 2 - 1;
   const night = 'M0 -1 A' + Math.abs(edge) + ' 1 0 0 ' + (edge > 0 ? 0 : 1) + ' 0 1 H-1 V-1 Z';
@@ -198,7 +237,7 @@ const PhaseDisk = memo(function PhaseDisk({ index, disk, largest }: {
     <i className="phase-disk" aria-hidden="true">
       <svg
         viewBox="-1 -1 2 2"
-        style={{ width: 100 * disk.arcseconds / largest + '%', backgroundImage: 'url(' + solarMap(index) + ')' }}
+        style={{ width: 100 * disk.arcseconds / frameArcseconds[index] + '%', backgroundImage: 'url(' + solarMap(index) + ')' }}
       >
         <path d={night} transform={'rotate(' + disk.angle * 180 / Math.PI + ')'} fill="#080f1bf0" />
       </svg>
@@ -217,14 +256,12 @@ function DistanceCurve({
   const { min, max, hi, lo, line, points, center } = useMemo(() => sampleCurve(paths, event), [paths, event]);
   const { disk, x, y } = points[offset - min];
   const { km } = disk;
-  const largest = points[-min].disk.arcseconds;
   const dateTime = time(center + offset);
   return (
     <>
-      <div className="approach-readout" role="status" aria-atomic="true">
-        <PhaseDisk index={event.index} disk={disk} largest={largest} />
+      <div className="approach-readout" role="status" aria-label={SOLAR_DATA[event.index].name} aria-atomic="true">
+        <PhaseDisk index={event.index} disk={disk} />
         <div>
-          <strong>{SOLAR_DATA[event.index].name}</strong>
           <time>{dateTime}</time>
           <b>{millions(km)} million km</b>
           <span className="disk-label" role="img" aria-label={diskLabel(disk, true)}>{diskLabel(disk)}</span>
@@ -240,7 +277,7 @@ function DistanceCurve({
               aria-label={date(center + step) + ' · ' + diskLabel(sample, true)}
               onClick={() => seek(step)}
             >
-              <PhaseDisk index={event.index} disk={sample} largest={largest} />
+              <PhaseDisk index={event.index} disk={sample} />
               <time>{shortDate(center + step)}</time>
             </button>
           );

@@ -1,5 +1,12 @@
 # Orbitona changelog
 
+## 2026-12-28
+
+- **Simulation date → Closest approaches** lets you follow one planet
+  from pass to pass. Choose **2003 → Mars**, then tap the date on the
+  right to visit October 2005. The disk keeps the same scale so you can
+  see how much smaller Mars looks from Earth on its next visit.
+
 ## 2026-12-27
 
 - **Milky Way → Galactic orbit** lets you switch between distance,

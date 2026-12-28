@@ -550,14 +550,19 @@ returns to your previous simulation time and playback setting.
 Choose **Simulation date → Closest approaches** for any year from
 1850 through 2149. Each entry is a local minimum in the distance to a
 planet. Mercury can appear several times in a year, while Mars can skip
-a year. Try **2003 → Mars** to see the August 27 pass at 55.76 million km.
+a year. Use the dates beside a planet’s name to jump to its previous or
+next pass, even across years. Each jump centers the graph on the new minimum.
+
+Try **2003 → Mars**. On August 27, Mars is 55.76 million km away and
+appears 25.1 arcseconds (″) wide. Tap **30 Oct 2005** to see it shrink
+to 20.1″ at 69.42 million km. The large disk and the five smaller previews
+each keep a fixed scale across passes of the same planet. The scale changes
+when you switch planets.
 
 Choose **2026 → Venus** and tap the disks for **25 Sep** and **25 Oct**.
 As Venus passes between Earth and the Sun, its disk grows from 43.6 to
 61.2 arcseconds (″) across, while the sunlit part we see shrinks from
 20.3% to 0.6%. Compare **24 Nov** to see the crescent on the other side.
-The five previews share a scale for that pass. Choose another pass and
-the scale adjusts to fit.
 
 Drag the distance graph or use the left and right arrows to explore
 up to 30 days on either side. **Closest** returns to the minimum.
