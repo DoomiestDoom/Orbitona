@@ -280,6 +280,8 @@ export function searchObjects(
   const key = catalogKey(text);
   const queryType = category === 'Current scene' ? undefined : typeNames.get(key);
   const term = queryType ? '' : key;
+  // Only match a full parent group here. A general alias would make “Moon” match every moon.
+  const moonParent = term.match(/^(.+)moons$/)?.[1];
   const browsingPairs = !term && (selectedType === 'Circumbinary planets' || queryType === 'Circumbinary planets');
   const buckets = Array.from({ length: 6 }, () => [] as ObjectResult[]);
   // Live objects never enter the persistent lookup table. When editing the
@@ -295,7 +297,10 @@ export function searchObjects(
     const name = body.name.toLowerCase();
     const nameKey = catalogKey(name);
     let rank: number | undefined;
-    if (name === text || (key && nameKey === key) || (term && original?.aliases.includes(term))) {
+    if (
+      name === text || (key && nameKey === key) || (term && original?.aliases.includes(term)) ||
+      (moonParent && original?.destination.kind === 'moon' && original.context === moonParent)
+    ) {
       rank = 0;
     } else if (queryType) {
       if (matchesType(destination, queryType)) rank = 0;
@@ -338,8 +343,9 @@ export function searchObjects(
     }
     if (!term || raw === row.title) buckets[0].push(row);
     else if (title === term) buckets[1].push(row);
-    else if (aliases.includes(term)) buckets[2].push(row);
-    else {
+    else if (aliases.includes(term) || (moonParent && row.subject.kind === 'moon' && context === moonParent)) {
+      buckets[2].push(row);
+    } else {
       const rank = partialRank(term, title, aliases, context);
       if (rank !== undefined) buckets[rank].push(row);
       // A primary's designation is parent context, not the moon's own alias.

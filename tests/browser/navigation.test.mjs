@@ -420,6 +420,10 @@ offlineTest(
     assert.equal(await queryBox.getAttribute('aria-activedescendant'), 'object-option-1');
     const objectType = page.getByRole('combobox', { name: 'Object type' });
     const objects = page.getByRole('listbox', { name: 'Objects' }).getByRole('option');
+    await queryBox.fill('Mars moons');
+    assert.equal(await objects.count(), 2);
+    assert.match(await objects.first().textContent(), /^Phobos/);
+    assert.match(await objects.last().textContent(), /^Deimos/);
     await queryBox.fill('MPC 134340');
     await objectType.selectOption('Moons');
     assert.equal(await objects.count(), 5);

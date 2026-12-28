@@ -126,6 +126,23 @@ test('alternate designations resolve across minor planet, moon, sky and planetar
   assert.equal(objectTarget(searchObjects('TRAPPIST-1 e')[0]).focus.name, 'TRAPPIST-1 e');
 });
 
+test('a full parent name followed by moons finds that group without broadening partial matches', () => {
+  const ids = (query, filter, scene) => searchObjects(query, filter, scene).map((row) => row.id);
+  const mars = ['moon/Phobos', 'moon/Deimos'];
+  assert.deepEqual(ids('  mArS-mOoNs  '), mars);
+  assert.deepEqual(ids('Pluto moons', 'Moons'),
+    ['Charon', 'Styx', 'Nix', 'Kerberos', 'Hydra'].map((name) => 'moon/Pluto/' + name));
+  const jupiter = getTourCatalog().filter((d) => d.kind === 'moon' && d.parentName === 'Jupiter');
+  assert.deepEqual(ids('Jupiter moons'), jupiter.map((d) => d.id));
+  assert.deepEqual(ids('Mars moons', 'Planets'), []);
+  assert.deepEqual(ids('Quaoar moons', 'Probable moons'), ['moon/Quaoar/Companion']);
+  assert.deepEqual(ids('Plu moons'), []);
+  assert.deepEqual(ids('Venus moons'), []);
+  assert.deepEqual(ids('Moon'), ['solar/Moon']);
+  const scene = [{ id: 76, name: 'Mars moons', bodyClass: 'planet' }];
+  assert.deepEqual(ids('Mars moons', 'All', scene), ['scene/76', ...mars]);
+});
+
 test('exact primary designations find TNO moons without promoting or duplicating them', () => {
   const ids = (query, filter) => searchObjects(query, filter).map((row) => row.id);
   const moons = ['Charon', 'Styx', 'Nix', 'Kerberos', 'Hydra'].map((name) => 'moon/Pluto/' + name);
@@ -163,6 +180,8 @@ test('solar aliases and context keep searches in the edited scene while the orig
     ['Earth Moon', 'All', moon],
     ['Earth Moon', 'Moons', moon],
     ['Earth Moon', 'Current scene', moon],
+    ['Earth moons', 'All', moon],
+    ['Earth moons', 'Current scene', moon],
     ['Lun', 'All', moon],
     ['una', 'All', moon],
     ['Earth', 'Moons', moon],
@@ -177,10 +196,12 @@ test('solar aliases and context keep searches in the edited scene while the orig
   assert.deepEqual(searchObjects('...', 'Current scene', scene), []);
 
   const renamed = { ...moon, name: 'Earth' };
+  assert.deepEqual(searchObjects('Earth moons', 'Current scene', [renamed]), []);
   assert.deepEqual(searchObjects('Terra', 'Current scene', [renamed]), []);
   assert.ok(searchObjects('Earth', 'All', [renamed]).some((row) => row.id === 'solar/Earth'));
 
   scene.pop();
+  assert.deepEqual(searchObjects('Earth moons', 'All', scene).map((row) => row.id), ['solar/Moon']);
   assert.deepEqual(objectTarget(searchObjects('Earth Moon', 'All', scene)[0]), { kind: 'body', index: 9 });
 });
 
