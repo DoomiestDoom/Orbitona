@@ -64,7 +64,7 @@ offlineTest(
     assert.deepEqual(await speeds.allTextContents(), ['1,672 km/h', '44,259 km/h']);
     assert.equal(await spin.inputValue(), '0');
     await spin.press('End');
-    assert.equal(await spin.getAttribute('aria-valuetext'), '9.92 h, Earth 149.28°, Jupiter 360.00°');
+    assert.equal(await spin.getAttribute('aria-valuetext'), '9.925 h, Earth 149.28°, Jupiter 360.00°');
     await latitude.press('Home');
     assert.equal(await latitude.getAttribute('aria-valuetext'), 'South pole, Earth 0 km/h, Jupiter 0 km/h');
     assert.equal(await spin.inputValue(), '1000');
@@ -75,12 +75,15 @@ offlineTest(
     await choose(firstBody, 'Venus');
     assert.equal(await sizes.locator('.spin-caption strong').textContent(), '0.6126°');
     for (const [key, hours, venus, jupiter] of [
-      [null, '0.00', '0.0000°', '0.00°'],
-      ['ArrowRight', '0.01', '0.0006°', '0.36°'],
-      ['ArrowRight', '0.02', '0.0012°', '0.72°'],
-      ['End', '9.92', '0.6126°', '360.00°'],
+      [null, '0.000', '0.0000°', '0.00°'],
+      ['ArrowRight', '0.010', '0.0006°', '0.36°'],
+      ['ArrowRight', '0.020', '0.0012°', '0.72°'],
+      ['End', '9.925', '0.6126°', '360.00°'],
+      ['ArrowLeft', '9.915', '0.6120°', '359.64°'],
+      ['ArrowLeft', '9.905', '0.6114°', '359.28°'],
     ]) {
       if (key) await spin.press(key);
+      assert.equal(await sizes.locator('.spin-controls span').textContent(), hours + ' h');
       assert.deepEqual(await sizes.locator('.spin-axis b').allTextContents(), [venus, jupiter]);
       assert.equal(await spin.getAttribute('aria-valuetext'), `${hours} h, Venus ${venus}, Jupiter ${jupiter}`);
     }

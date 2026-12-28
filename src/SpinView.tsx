@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
 import { ArrowUpRight, Circle, Pause, Play, RotateCcw } from 'lucide-react';
 import { SOLAR_DATA } from './engine/solarData';
-import { formatSpinTime } from './engine/solarRotation';
-import { formatSpinAngle, formatSpinSpeed, spinPair, spinParallel, spinPose } from './engine/spinComparison';
+import { formatSpinAngle, formatSpinElapsed, formatSpinSpeed, spinPair, spinParallel, spinPose } from './engine/spinComparison';
 import type { Disk } from './engine/sizeComparison';
 import type { SizeScene } from './engine/sizeScene';
 
@@ -85,7 +84,7 @@ export function SpinView({ pair, scene, stage, disks, latitude, setLatitude }: {
   const parallels = pair.map((index) => spinParallel(index, latitude));
   const speeds = parallels.map((p) => formatSpinSpeed(p.kmh));
   const latitudeText = latitude === 0 ? '0°' : Math.abs(latitude) + (latitude > 0 ? '° N' : '° S');
-  const elapsed = formatSpinTime(hours, duration);
+  const elapsed = formatSpinElapsed(hours, duration);
   const seek = (value: number) => setClock({ progress: value, playing: false });
 
   useLayoutEffect(() => {
@@ -164,7 +163,7 @@ export function SpinView({ pair, scene, stage, disks, latitude, setLatitude }: {
             aria-valuetext={[elapsed, ...angles.map((angle, i) => name(pair[i]) + ' ' + angle)].join(', ')}
             onChange={(e) => seek(Number(e.target.value) / 1000)}
           />
-          <span style={{ minWidth: formatSpinTime(duration).length + 'ch' }}>{elapsed}</span>
+          <span style={{ minWidth: formatSpinElapsed(duration, duration).length + 'ch' }}>{elapsed}</span>
           <button className="icon" onClick={() => seek(0)} aria-label="Reset spin"><RotateCcw /></button>
         </div>
         <small>

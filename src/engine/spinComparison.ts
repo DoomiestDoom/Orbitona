@@ -1,4 +1,4 @@
-import { solarRotationInfo, solarSpin } from './solarRotation.ts';
+import { formatSpinTime, solarRotationInfo, solarSpin } from './solarRotation.ts';
 import { SOLAR_DATA } from './solarData.ts';
 import type { Disk } from './sizeComparison.ts';
 
@@ -28,6 +28,12 @@ const slowSpeed = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 
 export function formatSpinSpeed(kmh: number) {
   return (kmh < 100 ? slowSpeed : speed).format(kmh) + ' km/h';
+}
+
+// Below 10 hours, each of the 1000 slider steps spans less than 0.01 h.
+// All current comparisons shown in days span more than 10 days.
+export function formatSpinElapsed(hours: number, span: number) {
+  return span < 10 ? hours.toFixed(3) + ' h' : formatSpinTime(hours, span);
 }
 
 // Across 1000 slider steps, spans below 10° advance by less than 0.01°
