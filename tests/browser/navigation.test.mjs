@@ -425,6 +425,10 @@ offlineTest(
     assert.equal(await objects.count(), 5);
     assert.match(await objects.first().textContent(), /^Charon/);
     await objectType.selectOption('All');
+    await queryBox.fill('γ Cephei b');
+    assert.match(await objects.first().textContent(), /^gam Cep b/);
+    await queryBox.fill('γ Cephei B');
+    assert.match(await objects.first().textContent(), /^Gamma Cephei B/);
     await queryBox.fill('dwarf planets');
     assert.equal(await objects.count(), 5);
     await objectType.selectOption('Asteroids');

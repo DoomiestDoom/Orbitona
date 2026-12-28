@@ -74,6 +74,26 @@ test('object search distinguishes planet and star suffixes across spelling varia
   assert.equal(searchObjects('kepler16B', 'Planets')[0].id, kepler[0]);
 });
 
+test('a lowercase planet alias outranks a matching stellar title without hiding the star', () => {
+  const ids = (query, filter, scene) => searchObjects(query, filter, scene).map((row) => row.id);
+  for (const [lower, upper, planet, star, ...other] of [
+    ['Tau Boötis b', 'Tau Bootis B', 'planet/tau Boo b', 'component/Tau Boötis B'],
+    ['γ Cephei b', 'γ Cephei B', 'planet/gam Cep b', 'component/Gamma Cephei B'],
+    ['Groombridge 34 b', 'Groombridge 34 B', 'planet/GJ 15 A b', 'component/Groombridge 34 B'],
+    ['HD 196885b', 'HD 196885B', 'planet/HD 196885 A b', 'component/HD 196885 B'],
+    ['ψ1 Dra b', 'ψ1 Dra B', 'planet/psi1 Dra B b', 'host/psi1 Dra B', 'system/psi1 Dra B'],
+  ]) {
+    assert.deepEqual(ids(lower), [planet, star, ...other], lower);
+    assert.deepEqual(ids(upper), [star, ...other, planet], upper);
+  }
+  assert.equal(objectTarget(searchObjects('(τ Boötis ｂ)')[0]).focus.name, 'tau Boo b');
+  assert.equal(objectTarget(searchObjects('τ Boötis Ｂ.')[0]).focus, 'Tau Boötis B');
+  assert.deepEqual(ids('Tau Boötis b', 'Stars'), ['component/Tau Boötis B']);
+  assert.deepEqual(ids('Tau Boötis B', 'Planets'), ['planet/tau Boo b']);
+  const scene = [{ id: 76, name: 'Tau Boötis b', bodyClass: 'planet' }];
+  assert.deepEqual(ids('Tau Boötis b', 'All', scene), ['scene/76', 'planet/tau Boo b', 'component/Tau Boötis B']);
+});
+
 test('alternate designations resolve across minor planet, moon, sky and planetary catalogs', () => {
   const cases = {
     Luna: 'solar/Moon',
