@@ -133,7 +133,14 @@ function buildIndex() {
         title + ' ' + d.parentName,
         ...(companion?.moon.record?.aliases ?? []),
       );
-      if (companion?.moon.record?.designation) names.push(companion.moon.record.designation + ' ' + title);
+      if (companion?.moon.record?.designation) {
+        const designation = companion.moon.record.designation;
+        names.push(designation + ' ' + title);
+        // Unnamed companions already include the host in their title, e.g. “48639 companion”.
+        if (companion.moon.name !== title && designation !== d.parentName) {
+          names.push(designation + ' ' + companion.moon.name);
+        }
+      }
       context = d.parentName!;
     } else if (d.kind === 'planet') {
       category = 'Planets';

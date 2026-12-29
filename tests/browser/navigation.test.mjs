@@ -428,6 +428,9 @@ offlineTest(
     assert.equal(await objects.count(), 2);
     assert.match(await objects.first().textContent(), /^Phobos/);
     assert.match(await objects.last().textContent(), /^Deimos/);
+    await queryBox.fill('1995 TL8 companion');
+    assert.equal(await objects.count(), 1);
+    assert.match(await objects.textContent(), /^48639 companion.*Moon · 48639$/);
     await queryBox.fill('MPC 52');
     assert.equal(await objects.count(), 1);
     assert.match(await objects.textContent(), /^Europa.*No\. 52$/);

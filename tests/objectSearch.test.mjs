@@ -126,6 +126,19 @@ test('alternate designations resolve across minor planet, moon, sky and planetar
   assert.equal(objectTarget(searchObjects('TRAPPIST-1 e')[0]).focus.name, 'TRAPPIST-1 e');
 });
 
+test('a primary designation can identify an unnamed companion without repeating the host', () => {
+  const ids = (query, filter) => searchObjects(query, filter).map((row) => row.id);
+  const companion = ['moon/48639/Companion'];
+  assert.deepEqual(ids('1995 TL8 companion'), companion);
+  assert.deepEqual(ids('48639 companion'), companion);
+  assert.deepEqual(ids('1995 TL8 48639 companion'), companion);
+  assert.deepEqual(ids('  2000 eb173 COMPANION  ', 'Moons'), ['moon/Huya/Companion']);
+  assert.deepEqual(ids('2002 LM60 companion', 'Probable moons'), ['moon/Quaoar/Companion']);
+  assert.deepEqual(ids('2002 LM60 companion', 'TNOs'), []);
+  assert.deepEqual(ids('2002 LM60 Weywot'), ['moon/Quaoar/Weywot']);
+  assert.equal(objectTarget(searchObjects('1995 TL8 companion')[0]).detail.host, '48639');
+});
+
 test('whole constellation names rank their stars ahead of partial matches but behind exact names', () => {
   const ids = (query, filter, scene) => searchObjects(query, filter, scene).map((row) => row.id);
   for (const [query, constellation] of [['  sAgItTa  ', 'Sagitta'], ['Taurus', 'Taurus']]) {
