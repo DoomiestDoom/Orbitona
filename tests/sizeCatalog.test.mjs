@@ -183,6 +183,12 @@ test('exact primary designations find eligible moons after direct size matches',
   }
 });
 
+test('size search distinguishes GJ 34.1 from GJ 341 and its planet', () => {
+  const names = (query) => searchSizes(query).map((body) => body.name);
+  assert.deepEqual(names('GJ 34.1'), ['64 Piscium']);
+  assert.deepEqual(names('GJ 341'), ['GJ 341', 'GJ 341 b']);
+});
+
 test('search understands aliases, short fragments, and planet vs stellar component suffixes', () => {
   for (const [query, name] of [
     [' luna ', 'Moon'], ['dog star', 'Sirius A'], ['α Centauri B', 'Alpha Centauri B'],

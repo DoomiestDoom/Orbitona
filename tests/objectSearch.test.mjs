@@ -54,6 +54,14 @@ test('unsearchable text never opens a whole catalog filter and keeps literal sce
   assert.equal(searchObjects('TNO').length, searchObjects('', 'TNOs').length);
 });
 
+test('decimal catalog IDs select the right star without mixing in a different system', () => {
+  const ids = (query) => searchObjects(query).map((row) => row.id);
+  assert.deepEqual(ids('GJ 34.1'), ['star/hip-3810']);
+  assert.deepEqual(ids('GJ 341'), ['host/GJ 341', 'system/GJ 341', 'planet/GJ 341 b']);
+  assert.deepEqual(ids('Gl 87.1A'), ['star/hip-10305']);
+  assert.deepEqual(ids('Gl 871A'), ['star/hip-112117']);
+});
+
 test('object search distinguishes planet and star suffixes across spelling variants', () => {
   const kepler = ['planet/Kepler-16 b', 'component/Kepler-16 B'];
   const cancri = ['planet/55 Cnc b', 'host/55 Cnc B'];

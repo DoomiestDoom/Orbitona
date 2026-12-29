@@ -4,7 +4,7 @@ import test from 'node:test';
 import { Vector3 } from 'three';
 import { skyPeaks } from '../src/engine/skyCoordinates.ts';
 import {
-  STARS, browseStars, compareStars, searchStars, skyAngleLabel, starGapLabel, starSeparation,
+  STARS, browseStars, catalogKey, compareStars, searchStars, skyAngleLabel, starGapLabel, starSeparation,
 } from '../src/engine/stars.ts';
 
 test('the local catalog has unique IDs, finite directions and no placeholder distances', () => {
@@ -50,6 +50,22 @@ test('names, identifiers, Bayer letters, Flamsteed numbers and constellations ar
     ['53 Aquarii (HR 8544)', '53 Aquarii (HR 8545)'],
   );
   assert.equal(searchStars('does not exist').length, 0);
+});
+
+test('catalog keys keep decimal points between digits in designations and search fragments', () => {
+  for (const [query, key] of [
+    ['Kepler-16 b', 'kepler16b'], ['No. 52', 'no52'], ['β Ori', 'betaori'], ['...', ''],
+    ['Gl. 341', 'gl341'], ['GJ 34.', 'gj34'], ['KOI-1599.01', 'koi1599.01'],
+  ]) assert.equal(catalogKey(query), key, query);
+
+  const names = (query) => searchStars(query).map((star) => star.name);
+  assert.deepEqual(names('GJ 54.1'), ['Gl 54.1']);
+  assert.deepEqual(names('GJ 541'), ['Arcturus', 'Gl 541.1']);
+  assert.deepEqual(names('(gL. ８７．１a)'), ['66 Ceti']);
+  assert.deepEqual(names('Gliese 871A'), ['Gl 871A']);
+  assert.deepEqual(names('34.1'), ['64 Piscium', 'Gl 534.1A']);
+  assert.deepEqual(names('54.1'), ['Gl 654.1', 'Gl 54.1']);
+  assert.deepEqual(names('87.1A'), ['66 Ceti']);
 });
 
 test('the star finder keeps its highlights and ranks exact matches first by default', () => {

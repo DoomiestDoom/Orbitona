@@ -145,7 +145,8 @@ export function catalogKey(value: string) {
     .normalize('NFKD')
     .toLowerCase()
     .replace(/[α-ω]/g, (symbol) => greek[letters.indexOf(symbol)]?.toLowerCase() ?? '')
-    .replace(/[^a-z0-9]/g, '');
+    // Keep decimal points in catalog IDs and fragments: GJ 34.1 and GJ 341 are different stars.
+    .replace(/(\d\.(?=\d))|[^a-z0-9]/g, '$1');
 }
 
 // Preserve the case of the last designation character when catalog keys tie.

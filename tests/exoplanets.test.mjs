@@ -140,6 +140,20 @@ test('star and system searches distinguish blank input from text with no searcha
   assert.equal(searchMultiples('Kepler-16')[0].name, 'Kepler-16');
 });
 
+test('system searches keep decimal identifiers distinct for hosts, planets and multiples', () => {
+  const [host] = searchHosts('GJ 341 b');
+  assert.equal(host.name, 'GJ 341');
+  assert.equal(planetForQuery(host, 'GJ 341 b'), byName.get('GJ 341 b'));
+  assert.deepEqual(searchHosts('GJ 34.1'), []);
+  assert.deepEqual(searchHosts('GJ 34.1 b'), []);
+  assert.equal(planetForQuery(host, 'GJ 34.1 b'), undefined);
+  for (const [fragment, name] of [['508.2', 'GJ 508.2 b'], ['1599.01', 'KOI-1599.01']]) {
+    assert.equal(planetForQuery(searchHosts(fragment)[0], name), byName.get(name), fragment);
+  }
+  assert.deepEqual(searchMultiples('Gl 1.5'), []);
+  assert.equal(searchMultiples('Gl 15')[0].name, 'Groombridge 34');
+});
+
 test('system searches preserve Greek letters in host, multiple-star and planet names', () => {
   assert.equal(searchHosts('τ Ceti')[0].name, 'tau Cet');
   assert.deepEqual(searchMultiples('τ Ceti'), []);
