@@ -849,7 +849,7 @@ export default function App() {
               label="Save and load"
               step={8}
               guide={
-                'Save a snapshot here or open Rewind history to preview up to 60 checkpoints. Try Jump to action to find the moment before a launch. ' +
+                'Save a snapshot or open Rewind history to browse up to 60 checkpoints. Use Jump to action to find a past moment, then Save copy to keep it without rewinding. ' +
                 (offline ? 'Share copies a code for another copy of Orbitona.' : 'Share copies a link to this view.')
               }
               active={menu === 'save'}

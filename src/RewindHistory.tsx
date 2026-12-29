@@ -1,26 +1,34 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, History, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, History, Save, X } from 'lucide-react';
 import { checkpointView } from './engine/checkpointView';
 import type { OrbitalEngine } from './engine/orbitalEngine';
 import type { Checkpoint } from './engine/snapshots';
 import type { ScenePresetId } from './types';
 import './rewindHistory.css';
 
-export function RewindHistory({ engine, checkpoints, sceneName, cancel, restore }: {
+type Copy = { name: string; saved?: string; failed?: boolean };
+
+export function RewindHistory({ engine, checkpoints, sceneName, cancel, save, restore }: {
   engine: OrbitalEngine;
   checkpoints: readonly Checkpoint[];
   sceneName: (id: ScenePresetId) => string;
   cancel: () => void;
+  save: (name: string, checkpoint: Checkpoint) => void;
   restore: (checkpoint: Checkpoint) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const slider = useRef<HTMLInputElement>(null);
   const last = checkpoints.length - 1;
   const [index, seek] = useState(last);
+  // The dialog owns a fixed list. Keep drafts with their checkpoints while scrubbing.
+  const [copies, setCopies] = useState<Record<number, Copy>>({});
   const current = checkpoints[index];
   const { time, focus, dots } = checkpointView(current.state);
   const scene = sceneName(current.state.preset);
   const action = current.action ? 'Before ' + current.action : 'During playback';
+  const copy = copies[index] ?? { name: current.action ? action : scene + ' · ' + time };
+  const saved = copy.saved === copy.name.trim();
+  const updateCopy = (change: Partial<Copy>) => setCopies({ ...copies, [index]: { ...copy, ...change } });
   const bodies = dots.length + (dots.length === 1 ? ' body' : ' bodies');
   const distance = (i: number) => (last - i + 1) + (i === last ? ' step back' : ' steps back');
   const step = (next: number) => {
@@ -68,7 +76,7 @@ export function RewindHistory({ engine, checkpoints, sceneName, cancel, restore 
           <p>{bodies}{focus && <> · <bdi>{focus}</bdi></>}</p>
         </div>
       </div>
-      <small>Top view · Each scene fits the frame. Dot sizes are illustrative.</small>
+      <small>Top view · Auto scale · Dot sizes are illustrative.</small>
       <div className="row rewind-jump">
         <b>{distance(index)}</b>
         {last > 0 && checkpoints.some((c) => c.action) && (
@@ -107,9 +115,42 @@ export function RewindHistory({ engine, checkpoints, sceneName, cancel, restore 
           </button>
         </div>
       )}
-      <p id="rewind-effect">Rewind discards later changes and checkpoints. Saved snapshots stay in your library.</p>
+      <form
+        className="rewind-copy"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (saved || !copy.name.trim()) return;
+          try {
+            save(copy.name, current);
+            updateCopy({ saved: copy.name.trim(), failed: false });
+          } catch {
+            updateCopy({ failed: true });
+          }
+        }}
+      >
+        <p id="copy-status" role="status" className={copy.failed ? 'danger' : undefined}>
+          {copy.failed ? 'Couldn’t save. Check browser storage and try again.'
+            : saved ? 'Saved in this browser.'
+            : 'Save without rewinding.'}
+        </p>
+        <div className="row">
+          <input
+            aria-label="Checkpoint name"
+            aria-describedby="copy-status"
+            maxLength={64}
+            required
+            value={copy.name}
+            onChange={(e) => updateCopy({ name: e.target.value, failed: false })}
+          />
+          <button className="secondary" disabled={!copy.name.trim()} aria-disabled={saved || undefined}>
+            {saved ? <Check aria-hidden="true" /> : <Save aria-hidden="true" />}
+            {saved ? 'Saved' : 'Save copy'}
+          </button>
+        </div>
+      </form>
+      <p id="rewind-effect">Rewind discards later changes and checkpoints. Your saves stay in the library.</p>
       <div className="row rewind-actions">
-        <button className="secondary" onClick={cancel}>Cancel</button>
+        <button className="secondary" onClick={cancel}>Close</button>
         <button className="primary" aria-describedby="rewind-effect" onClick={() => restore(current)}>
           <History /> Rewind and pause
         </button>

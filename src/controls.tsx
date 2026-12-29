@@ -612,6 +612,11 @@ export function Library({ engine, close, notify, title, historyLength }: ActionP
           checkpoints={history}
           sceneName={(id) => scenes.find((scene) => scene.id === id)!.title}
           cancel={() => browse(undefined)}
+          save={(name, checkpoint) => {
+            saveSnapshot(name, checkpoint.state);
+            setSaves(listSaves());
+            setRemove('');
+          }}
           restore={(checkpoint) => {
             if (!engine.rewind(checkpoint)) {
               browse(undefined);

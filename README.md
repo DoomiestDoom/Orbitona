@@ -1023,11 +1023,15 @@ well direction. On touch screens use the direction controls instead.
   Choose **Jump to action → Before comet shower** to see the original scene.
   Drag the slider or use the arrow keys to step through time. **Home** and
   **End** select the oldest and newest checkpoints.
+- To keep a checkpoint without rewinding, choose **Before rogue star**,
+  name it **Comets in flight** and press **Save copy**. You can save several
+  moments as you browse. **Close** returns to your previous play state with
+  the full history intact. Load a copy from **Save and load** even after
+  rewinding or reopening the app in the same browser.
 - Each top view fits the simulated bodies to the frame. Dot sizes indicate
   body types. Catalog objects and galaxy tracers are omitted from the diagram.
-  **Cancel** returns to your previous play state. **Rewind and pause** restores
-  the selected moment and discards later changes and checkpoints. Named saves
-  remain available.
+  **Rewind and pause** restores the selected moment and discards later
+  changes and checkpoints. Named saves remain available.
 - **Share** copies a **Short view** for the unedited Solar System from
   1850 through 2149, including during playback. It opens paused at the same
   simulation time with the camera angle, zoom, focus, layers and speed.

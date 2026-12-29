@@ -1,5 +1,13 @@
 # Orbitona changelog
 
+## 2026-12-29
+
+- **Save and load → Rewind history** now lets you save a past moment
+  without rewinding. Try a comet shower (**E**) followed by a rogue star
+  (**Q**). Choose **Jump to action → Before rogue star → Save copy** to
+  keep the scene with the comets. **Close** returns to the scene with
+  the star.
+
 ## 2026-12-28
 
 - **Simulation date → Closest approaches** lets you follow one planet

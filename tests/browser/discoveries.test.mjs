@@ -401,7 +401,7 @@ async function checkGuide(page, button, activate) {
       assert.match(await guide.locator('#guide-description').textContent(), /favorite flybys/i);
     }
     if (step.name === 'Save and load') {
-      assert.match(await guide.locator('#guide-description').textContent(), /Rewind history/);
+      assert.match(await guide.locator('#guide-description').textContent(), /Rewind history.*Save copy.*without rewinding/);
     }
     if (step.name === 'Moons & belts') {
       assert.match(await guide.locator('#guide-description').textContent(), /TNO moons.*Orbits.*Longest period.*QW322.*18 seconds/);

@@ -66,10 +66,41 @@ async function checkRewindHistory(page, button, activate, count) {
   const history = page.getByRole('dialog', { name: 'Rewind history' });
   const slider = history.getByRole('slider', { name: 'Checkpoint' });
   const jump = history.getByRole('combobox', { name: 'Jump to action' });
+  const name = history.getByRole('textbox', { name: 'Checkpoint name' });
   await slider.waitFor();
   assert.equal(await slider.inputValue(), '2');
   assert.equal(await history.locator('svg g').count(), 20);
+  assert.equal(await name.inputValue(), 'Before rogue star');
+  await name.fill('   ');
+  assert.ok(await button('Save copy').isDisabled());
+  await name.fill('Comets in flight');
   await slider.press('ArrowLeft');
+  assert.equal(await name.inputValue(), 'Before comet shower');
+  await button('Save copy').tap();
+  await history.getByRole('status').filter({ hasText: 'Saved in this browser' }).waitFor();
+  assert.ok(await button('Saved').isDisabled());
+  await name.press('Enter');
+  await slider.press('End');
+  assert.equal(await name.inputValue(), 'Comets in flight');
+  // A failed save must leave the preview and its name available for retry.
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key.startsWith('orbitona:save:')) {
+        Storage.prototype.setItem = original;
+        throw new DOMException('Storage full', 'QuotaExceededError');
+      }
+      return original.call(this, key, value);
+    };
+  });
+  await name.press('Enter');
+  await history.getByRole('status').filter({ hasText: 'Check browser storage' }).waitFor();
+  assert.equal(await slider.inputValue(), '2');
+  assert.equal(await name.inputValue(), 'Comets in flight');
+  await name.press('Enter');
+  await button('Saved').waitFor();
+  await slider.press('ArrowLeft');
+  assert.ok(await button('Saved').isDisabled());
   await activate('Older checkpoint');
   assert.ok(await slider.evaluate((el) => el === document.activeElement));
   await page.keyboard.press('r');
@@ -77,6 +108,12 @@ async function checkRewindHistory(page, button, activate, count) {
   await slider.press('Escape');
   await history.waitFor({ state: 'hidden' });
   await count(21);
+  assert.equal(await page.locator('#rewind-count').textContent(), '3 checkpoints');
+  const saves = page.locator('.saved .choice');
+  assert.equal(await saves.count(), 2);
+  assert.match(await saves.filter({ hasText: 'Before comet shower' }).textContent(), /10 bodies/);
+  const comets = saves.filter({ hasText: 'Comets in flight' });
+  assert.match(await comets.textContent(), /20 bodies/);
   await page.locator('.rewind-open:focus').press('Enter');
   await jump.selectOption({ label: '2 steps back · Before comet shower' });
   assert.equal(await slider.inputValue(), '1');
@@ -88,6 +125,14 @@ async function checkRewindHistory(page, button, activate, count) {
   await activate('Rewind one checkpoint');
   await page.getByText('29 Feb 2028', { exact: true }).waitFor();
   assert.ok(await button('Rewind one checkpoint').isDisabled());
+  // The copy outlives the abandoned future, even after a fresh offline start.
+  await page.reload();
+  await count(10);
+  await activate('Save and load');
+  await comets.press('Enter');
+  await count(20);
+  await button('Play').waitFor();
+  assert.equal(await page.locator('.date-button span').textContent(), '01 Jan 2026');
 }
 
 offlineTest(
