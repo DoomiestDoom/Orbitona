@@ -289,6 +289,7 @@ export function searchObjects(
   const moonParent = term.match(/^(.+)moons$/)?.[1];
   const browsingPairs = !term && (selectedType === 'Circumbinary planets' || queryType === 'Circumbinary planets');
   const buckets = Array.from({ length: 6 }, () => [] as ObjectResult[]);
+  const constellationMatches: ObjectResult[] = [];
   // Live objects never enter the persistent lookup table. When editing the
   // Solar System, prefer its existing bodies over their catalog equivalents.
   const replaced = new Set<string>();
@@ -350,6 +351,8 @@ export function searchObjects(
     else if (title === term) buckets[1].push(row);
     else if (aliases.includes(aliasTerm) || (moonParent && row.subject.kind === 'moon' && context === moonParent)) {
       buckets[2].push(row);
+    } else if (context === term && row.subject.kind === 'star' && row.subject.star) {
+      constellationMatches.push(row);
     } else {
       const rank = exactMpc ? undefined : partialRank(term, title, aliases, context);
       if (rank !== undefined) buckets[rank].push(row);
@@ -377,5 +380,7 @@ export function searchObjects(
       buckets[1].sort((a, b) => Number(b.title.at(-1) === suffix) - Number(a.title.at(-1) === suffix));
     }
   }
+  // Keep exact names and aliases first, then stars in Sagitta before partial matches like Sagittarius.
+  buckets.splice(3, 0, constellationMatches);
   return buckets.flat();
 }

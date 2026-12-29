@@ -126,6 +126,30 @@ test('alternate designations resolve across minor planet, moon, sky and planetar
   assert.equal(objectTarget(searchObjects('TRAPPIST-1 e')[0]).focus.name, 'TRAPPIST-1 e');
 });
 
+test('whole constellation names rank their stars ahead of partial matches but behind exact names', () => {
+  const ids = (query, filter, scene) => searchObjects(query, filter, scene).map((row) => row.id);
+  for (const [query, constellation] of [['  sAgItTa  ', 'Sagitta'], ['Taurus', 'Taurus']]) {
+    const members = getTourCatalog()
+      .filter((d) => d.kind === 'star' && d.star?.constellation === constellation)
+      .map((d) => d.id);
+    for (const filter of ['All', 'Stars']) {
+      const results = ids(query, filter);
+      assert.deepEqual(results.slice(0, members.length), members, query + ' in ' + filter);
+      assert.equal(new Set(results).size, results.length);
+    }
+  }
+  const fragment = searchObjects('Sagitt');
+  assert.equal(fragment[0].title, 'Kaus Australis');
+  assert.deepEqual(fragment.map((row) => row.id), ids('Sagit'));
+  const neighbors = fragment.filter((row) => row.subject.star?.constellation === 'Sagittarius');
+  assert.deepEqual(ids('Sagitta').slice(-neighbors.length), neighbors.map((row) => row.id));
+  assert.ok(ids('Taurus').includes('component/Alpha Centauri A'));
+  assert.deepEqual(ids('Taurus', 'Systems'), ['system/Alpha Centauri']);
+  assert.equal(ids('hydra')[0], 'moon/Pluto/Hydra');
+  const scene = [{ id: 76, name: 'Sagitta', bodyClass: 'planet' }];
+  assert.equal(ids('Sagitta', 'All', scene)[0], 'scene/76');
+});
+
 test('a full parent name followed by moons finds that group without broadening partial matches', () => {
   const ids = (query, filter, scene) => searchObjects(query, filter, scene).map((row) => row.id);
   const mars = ['moon/Phobos', 'moon/Deimos'];

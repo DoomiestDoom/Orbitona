@@ -420,6 +420,10 @@ offlineTest(
     assert.equal(await queryBox.getAttribute('aria-activedescendant'), 'object-option-1');
     const objectType = page.getByRole('combobox', { name: 'Object type' });
     const objects = page.getByRole('listbox', { name: 'Objects' }).getByRole('option');
+    await queryBox.fill('Sagitta');
+    assert.match(await objects.first().textContent(), /^HD 231701/);
+    assert.equal(await objects.first().getAttribute('aria-selected'), 'true');
+    assert.match(await objects.nth(1).textContent(), /^Gamma Sagittae.*· Sagitta$/);
     await queryBox.fill('Mars moons');
     assert.equal(await objects.count(), 2);
     assert.match(await objects.first().textContent(), /^Phobos/);
