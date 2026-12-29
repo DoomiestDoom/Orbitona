@@ -235,6 +235,9 @@ offlineTest(
     await activate('Main belt');
     await search.fill('MPC 52');
     assert.equal(await page.getByRole('option').count(), 1);
+    await search.fill('No. 52');
+    assert.equal(await page.getByRole('option').count(), 1);
+    assert.match(await page.getByRole('option').textContent(), /^\(52\) Europa/);
     await search.press('Enter');
     await sizes.getByText(/Europa has 10\.27× the diameter and 1,084× the volume of \(52\) Europa/).waitFor();
     assert.ok(await button('Spin').isDisabled());

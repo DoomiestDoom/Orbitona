@@ -213,7 +213,9 @@ export function searchSizes(query: string, kind?: Filter): SizeBody[] {
     if (kind) return sizeCatalog().filter((body) => matchesKind(body, kind));
     return getCatalog().highlights;
   }
-  const term = catalogKey(raw);
+  // Match the object finder's “No. 52” label without treating designations like NO16 as numbers.
+  const number = raw.normalize('NFKD').match(/^no\.\s*(\d+)$/i)?.[1];
+  const term = number ? 'mpc' + number : catalogKey(raw);
   if (!term) return [];
   // As in object search, require the full MPC number but allow bare numeric fragments.
   const exactMpc = /^mpc\d+$/.test(term);

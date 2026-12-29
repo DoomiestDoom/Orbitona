@@ -155,6 +155,17 @@ test('MPC numbers match whole size catalog IDs while other searches allow fragme
   assert.ok(ids('MPC').includes('belt/Europa'));
 });
 
+test('displayed minor planet numbers find the same sizes as full MPC IDs', () => {
+  const ids = (query, kind) => searchSizes(query, kind).map((body) => body.id);
+  assert.deepEqual(ids('No. 52'), ['belt/Europa']);
+  assert.deepEqual(ids('  nO.５２０  ', 'main'), ['belt/Franziska']);
+  assert.deepEqual(ids('No. 52', 'kuiper'), []);
+  assert.deepEqual(ids('No. 13434'), []);
+  assert.deepEqual(ids('No. 134340'), ids('MPC 134340'));
+  assert.deepEqual(ids('No. 16'), ['belt/Psyche']);
+  assert.ok(!ids('NO16').includes('belt/Psyche'));
+});
+
 test('exact primary designations find eligible moons after direct size matches', () => {
   const ids = (query, kind) => searchSizes(query, kind).map((body) => body.id);
   const moons = ['Charon', 'Hydra', 'Nix', 'Kerberos', 'Styx'].map((name) => 'moon/Pluto/' + name);
