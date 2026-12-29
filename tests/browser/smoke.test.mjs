@@ -158,6 +158,9 @@ offlineTest(
     for (const alias of ['134340', '1930 BM', 'MPC 134340', '(134340) Pluto']) {
       await checkMoons(alias, pluto);
     }
+    await checkMoons('Pluto moons', pluto);
+    await checkMoons('Plu moons', []);
+    await checkMoons('Quaoar moons', ['Quaoar/Weywot']);
     await checkMoons('MPC 13434', []);
     await checkMoons('MPC 50000', ['Quaoar/Weywot']);
     await checkMoons('Pluto & Charon', ['Pluto/Charon']);
@@ -168,8 +171,10 @@ offlineTest(
     await checkMoons('Quaoar companion', []);
     await activate('All');
     await checkMoons('Quaoar companion', ['Quaoar/Companion']);
+    await checkMoons('Quaoar moons', ['Quaoar/Weywot', 'Quaoar/Companion']);
     await checkMoons('MPC 50000', ['Quaoar/Weywot', 'Quaoar/Companion']);
     await activate('Orbits');
+    await checkMoons('Quaoar moons', ['Quaoar/Weywot']);
     await checkMoons('1930 BM', pluto);
     await search.fill('');
     const sort = page.getByRole('combobox', { name: 'Sort orbits' });

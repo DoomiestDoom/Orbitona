@@ -278,6 +278,7 @@ offlineTest(
     };
     await page.locator('.catalog .choice').filter({ hasText: 'Asteroid belt' }).press('Enter');
     await checkBlankAndPunctuation();
+    await checkOrbits('Jupiter moons', []);
     await checkOrbits('Jupiter Europa', []);
     await checkOrbits('MPC 52', ['Europa']);
     await checkComposingEscape('MPC 52');
@@ -290,6 +291,12 @@ offlineTest(
     await checkOrbits('516160516160', []);
     await activate('Back');
     await page.locator('.catalog .choice').filter({ hasText: 'Jupiter' }).press('Enter');
+    await page.locator('.catalog .catalog-name').first().waitFor();
+    const jupiterPage = await page.locator('.catalog .catalog-name').allTextContents();
+    await checkOrbits('JUPITER-moons', jupiterPage);
+    assert.equal(await page.locator('.catalog [role="status"]').textContent(), '115 results');
+    await checkOrbits('Mars moons', []);
+    await checkOrbits('Jup moons', []);
     await checkOrbits('MPC 52', []);
     await checkOrbits('Jupiter Europa', ['Europa']);
     await checkOrbits('Europa Jupiter', ['Europa']);
@@ -325,6 +332,8 @@ offlineTest(
     assert.ok(await topOrbit.locator('svg.catalog-shape').isVisible());
     await checkOrbits('1930 BM', ['Pluto']);
     await checkOrbits('134340', ['Pluto']);
+    await checkOrbits('Pluto moons', ['Pluto']);
+    await checkOrbits('Jupiter moons', []);
     await checkOrbits('Charon', ['Pluto']);
     await checkOrbits('Eris · Dysnomia', ['Eris']);
     await checkOrbits('Pluto & Charon', ['Pluto']);
