@@ -19,7 +19,22 @@ P = P_ref f²
 q = a (1 − e)
 ```
 
-This preserves the observed reference orbit, including its period when reported separately. An unmeasured dynamical planet mass contributes zero. A change greater than 10% of the remaining gravitating mass per orbit, estimated over consecutive samples, stops the forecast. This is a caution threshold. The slow-wind approximation can lose accuracy before it.
+This preserves the observed reference orbit, including its period when reported separately. An unmeasured dynamical planet mass contributes zero.
+
+### Rapid winds
+
+If the estimated loss per orbit exceeds 10% of the remaining gravitating mass, the [rapid-wind solver](../src/engine/rapidWind.ts) takes over at the **start** of that stellar interval. The estimate uses the mass difference divided by the time between consecutive samples and the slow-wind period at the end of the interval. This numerical threshold says when to change approximations. It does not predict escape.
+
+The initial state combines the accumulated orbital phase, scaled Kepler velocity and radial expansion from the preceding interval. The solver integrates the relative acceleration in AU and days using fourth-order Runge–Kutta steps. Stellar mass varies exponentially between samples. The gravitational parameter follows the total mass, normalized to the fitted axis and period so a disagreement between catalog quantities cannot introduce a sudden velocity change.
+
+```
+μ(t) = (2π / P_ref)² a_ref³ (M(t) + m + C) / (M_ref + m + C)
+r″ = −μ(t) r / |r|³
+```
+
+Steps resolve the local gravitational, crossing and mass-loss timescales. Cached states allow jumps in either direction. Quiet gaps longer than 32 orbital periods at both ends use the slow-wind solution with the new ellipse. Once mass is constant, bound planets continue on their final Kepler orbits. Unbound planets continue moving under gravity and remain selectable, with separation and instantaneous flux in place of a closed orbit and orbit-averaged readings.
+
+The 3D guide shows the ellipse implied by the current position, velocity and mass. Its size, eccentricity and direction can all change. For example, HR 8799 b stays bound in this model, with a final semimajor axis of about 181 AU and eccentricity of 0.018. The result depends on the assumed phase and the time resolution of the wind history. The model omits interactions between planets.
 
 For planets around a single star we locate the first future intersection of the stellar radius and pericenter q by bisection between track samples. That event persists through subsequent contraction and cooling. It does not establish the planet's actual destruction time. Tides, wind drag, scattering, evaporation and migration could change the result. [Schröder and Smith 2008](https://arxiv.org/abs/0801.4031) and [Esseldeurs et al. 2026](https://arxiv.org/abs/2606.19575) illustrate the uncertainty for Earth. Early orbits are comparisons using present elements. We hide them during the first 10 million years of a contracting star, or until its reference age if younger. No formation simulation is implied.
 

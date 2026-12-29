@@ -205,6 +205,11 @@ the inner planets. You can still rotate, zoom, pause and inspect the system.
   systems, uncertain starting ages and mutual-gravity runs retain their
   original models. The clock can continue past the last stellar sample
   with the star held at that state.
+- Try **HR 8799 b** at year **2785970250**. During rapid mass loss, the
+  simulation follows the planet under the star’s changing gravity. In
+  this model b stays bound on a slightly eccentric orbit. **Details**
+  shows its eccentricity and current separation. If a planet escapes,
+  you can still select it and watch its distance increase.
 
 Choose **Evolution** (the amber Sun icon) in the Solar System or open a
 star or exoplanet and choose **Evolution** there. On the Sun, try **Peak
@@ -238,7 +243,7 @@ and look at Jupiter. Use the star selector to compare example tracks.
 The offline tracks cover the Sun and 8,177 other stars. They use
 [MIST and BHAC15 models](docs/stellar-tracks.md) with solar composition,
 [catalog masses and age estimates](docs/stellar-parameters.md), and an
-[orbital response to slow mass loss](docs/stellar-orbits.md).
+[orbital response to stellar mass loss](docs/stellar-orbits.md).
 The model can show surface contact but cannot settle Earth's fate.
 Tides, scattering, atmospheric evolution, mass exchange and supernovae
 are outside this calculation. Each track ends at the last available

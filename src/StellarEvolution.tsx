@@ -106,37 +106,28 @@ function PlanetView({
   const live = !before && !engulfed && !invalid;
   const radius = sample.radius * solarAU;
   const base = planet.axis * (1 + planet.ecc);
-  const scale = 106 / Math.max(base * 1.28, live ? orbit.apo : base, radius);
-  const a = orbit.axis * scale,
-    b = a * Math.sqrt(1 - planet.ecc ** 2);
-  const u = eccentricAnomaly(angle, planet.ecc);
-  const x = a * (Math.cos(u) - planet.ecc),
-    y = b * Math.sin(u);
+  const extent = orbit.unbound ? orbit.distance : orbit.apo;
+  const scale = 106 / Math.max(base * 1.28, live ? extent : base, radius);
+  const a = (orbit.axis ?? 0) * scale,
+    b = orbit.unbound ? 0 : a * Math.sqrt(1 - orbit.ecc ** 2);
+  const u = orbit.unbound ? 0 : eccentricAnomaly(angle, orbit.ecc);
+  const x = orbit.unbound ? orbit.x * scale : a * (Math.cos(u) - orbit.ecc),
+    y = orbit.unbound ? orbit.y * scale : b * Math.sin(u);
   const color = tint(sample.temperature);
-  const today = Math.abs(orbit.axis / planet.axis - 1) < 0.004;
-  const status = before
-    ? 'Planet formation is not modeled.'
-    : engulfed
-      ? 'Orbit reached the star at ' + time(planet.engulfed) + '.'
-      : invalid
-        ? model.interaction <= sample.age
-          ? 'Possible mass transfer between stars.'
-          : 'Mass loss may be too rapid for this orbit.'
-        : planet.name === 'Earth' && model.star.name === 'Sun' && sample.age >= 10
-          ? 'Earth’s fate depends on uncertain tides and winds.'
-          : planet.companion
-            ? 'Orbit around both stars. Companion held fixed.'
-            : sample.age >= model.interaction
-              ? 'Possible binary interaction.'
-              : radius > 0.45 * orbit.peri
-                ? 'Tides could pull this planet closer.'
-                : planet.assumedCircular
-                  ? 'Circular orbit assumed.'
-                  : planet.inferredAxis
-                    ? 'Orbit size inferred from period and mass.'
-                    : today
-                      ? 'Face-on orbit · Planet marker enlarged'
-                      : 'Dashed line shows the reference orbit.';
+  const today = !orbit.unbound && Math.abs(orbit.axis / planet.axis - 1) < 0.004;
+  let status;
+  if (before) status = 'Planet formation is not modeled.';
+  else if (engulfed) status = 'Orbit reached the star at ' + time(planet.engulfed) + '.';
+  else if (invalid) status = 'Possible mass transfer between stars.';
+  else if (orbit.unbound) status = 'Unbound after rapid mass loss.';
+  else if (orbit.integrated) status = 'Rapid wind · Bound · Eccentricity ' + number(orbit.ecc);
+  else if (planet.name === 'Earth' && model.star.name === 'Sun' && sample.age >= 10)
+    status = 'Earth’s fate depends on uncertain tides and winds.';
+  else if (planet.companion) status = 'Orbit around both stars. Companion held fixed.';
+  else if (radius > 0.45 * orbit.peri) status = 'Tides could pull this planet closer.';
+  else if (planet.assumedCircular) status = 'Circular orbit assumed.';
+  else if (planet.inferredAxis) status = 'Orbit size inferred from period and mass.';
+  else status = today ? 'Face-on orbit · Planet marker enlarged' : 'Dashed line shows the reference orbit.';
   const refAxis = planet.axis * scale;
   return (
     <section className="ev-planet">
@@ -162,14 +153,14 @@ function PlanetView({
               )
                 return null;
               const other = orbitAt(p, model.reference, sample);
-              if (other.apo * scale > 115) return null;
+              if (other.unbound || other.apo * scale > 115) return null;
               const r = other.axis * scale;
               return (
                 <ellipse
                   key={p.name}
-                  cx={-r * p.ecc}
+                  cx={-r * other.ecc}
                   rx={r}
-                  ry={r * Math.sqrt(1 - p.ecc ** 2)}
+                  ry={r * Math.sqrt(1 - other.ecc ** 2)}
                   fill="none"
                   stroke="#cde2ff"
                   strokeWidth=".5"
@@ -198,7 +189,9 @@ function PlanetView({
           )}
           {live && (
             <>
-              <ellipse cx={-a * planet.ecc} rx={a} ry={b} fill="none" stroke="#9adbf9" strokeWidth="1.05" />
+              {!orbit.unbound && (
+                <ellipse cx={-a * orbit.ecc} rx={a} ry={b} fill="none" stroke="#9adbf9" strokeWidth="1.05" />
+              )}
               <circle cx={x} cy={y} r="7" fill="#84d8ff" opacity=".19" />
               <circle cx={x} cy={y} r="3.4" stroke="#9adbf9" strokeWidth=".7" fill="#dcf4ff" />
             </>
@@ -222,10 +215,21 @@ function PlanetView({
         </label>
         {live ? (
           <dl>
-            <Metric name="Semimajor axis">{number(orbit.axis)} AU</Metric>
-            <Metric name="Orbital period">
-              {orbit.period >= 730.5 ? number(orbit.period / 365.25) + ' yr' : number(orbit.period) + ' d'}
-            </Metric>
+            {orbit.unbound ? (
+              <>
+                <Metric name="Separation">{number(orbit.distance)} AU</Metric>
+                <Metric name="Eccentricity">{number(orbit.ecc)}</Metric>
+              </>
+            ) : (
+              <>
+                <Metric name="Semimajor axis">{number(orbit.axis)} AU</Metric>
+                <Metric name="Orbital period">
+                  {orbit.period >= 730.5
+                    ? number(orbit.period / 365.25) + ' yr'
+                    : number(orbit.period) + ' d'}
+                </Metric>
+              </>
+            )}
             <Metric name="Starlight">
               {orbit.flux === null ? 'Unknown' : number(orbit.flux) + ' × Earth'}
             </Metric>
@@ -318,13 +322,15 @@ function ModelNotes({ model, close }: { model: Evolution; close: () => void }) {
         </p>
         <h3>Planetary response</h3>
         <p>
-          Slow, uniform mass loss expands orbits while preserving eccentricity. Each orbit is drawn face-on.
-          During playback the marker shows changes in orbital speed on a separate clock. Its position is
-          illustrative.
+          Slow, uniform mass loss expands orbits while preserving eccentricity. During rapid mass loss we
+          integrate each affected planet’s motion with the changing stellar gravity. It can stay bound on a
+          different ellipse or escape. The outcome depends on the assumed orbital phase and wind history.
+          Bound orbits are drawn face-on with an illustrative marker on a separate playback clock.
         </p>
         <p>
-          Starlight is the orbit-averaged flux relative to Earth. Equilibrium temperature assumes full heat
-          redistribution, zero reflectivity and no atmosphere. It does not predict surface conditions.
+          Starlight is the orbit-averaged flux relative to Earth, or the current flux for an unbound planet.
+          Equilibrium temperature assumes full heat redistribution, zero reflectivity and no atmosphere. It
+          does not predict surface conditions.
         </p>
         <p>
           Engulfment means the stellar surface reaches the orbit’s nearest point. Tides, drag, planet
@@ -672,7 +678,7 @@ function EvolutionPlayback({
         seek(next);
         if (planet) {
           const period = orbitAt(planet, reference, stellarAt(track, next)).period;
-          turn((a) => a + (dt * ((2 * Math.PI) / 9) * planet.period) / period);
+          if (period) turn((a) => a + (dt * ((2 * Math.PI) / 9) * planet.period) / period);
         }
         if (value >= 1) {
           play(false);

@@ -493,15 +493,24 @@ function Data({
             {row('Radius', value(p.radius, ' R⊕'))}
             {row(massLabel, value(p.mass, ' M⊕'))}
             {row(projected ? 'Catalog temp.' : 'Equilibrium temp.', value(p.temperature, ' K'))}
+            {projected?.path !== undefined && row('Rapid wind', projected.path ? 'Bound' : 'Unbound')}
+            {projected?.path !== null &&
+              row(
+                'Period' + (o?.periodDerived ? ' ≈' : ''),
+                value(projected?.period ?? o?.period ?? p.period, ' d'),
+              )}
+            {projected?.path !== null &&
+              row(
+                o ? 'Semimajor axis' + (o.axisDerived ? ' ≈' : '') : 'Reported separation',
+                value(projected?.axis ?? o?.axis ?? p.axis, ' AU'),
+              )}
             {row(
-              'Period' + (o?.periodDerived ? ' ≈' : ''),
-              value(projected?.period ?? o?.period ?? p.period, ' d'),
+              'Eccentricity',
+              value(
+                projected?.path !== undefined ? projected.ecc : (model?.data.planets?.[p.name]?.ecc ?? p.ecc),
+                '',
+              ),
             )}
-            {row(
-              o ? 'Semimajor axis' + (o.axisDerived ? ' ≈' : '') : 'Reported separation',
-              value(projected?.axis ?? o?.axis ?? p.axis, ' AU'),
-            )}
-            {row('Eccentricity', value(model?.data.planets?.[p.name]?.ecc ?? p.ecc, ''))}
             {row('Inclination', value(model?.data.planets?.[p.name]?.inc ?? p.inc, '°'))}
             {o && row('Current separation', value(separation, ' AU'))}
             {relative && fit && row('Offset from fit', offsetLabel(relative.distanceTo(fit)))}
@@ -533,10 +542,10 @@ function Data({
             {projection &&
               [...projection.planets].map(
                 ([planet, state]) =>
-                  state.unavailable && (
+                  (state.unavailable || state.path !== undefined) && (
                     <div key={planet.name}>
                       <dt>{planet.name}</dt>
-                      <dd>{state.unavailable}</dd>
+                      <dd>{state.unavailable ?? (state.path ? 'Rapid wind · Bound' : 'Unbound')}</dd>
                     </div>
                   ),
               )}
@@ -557,6 +566,9 @@ function Data({
         </p>
       )}
       {model && <References model={model} />}
+      {p && projected?.path !== undefined && (
+        <p>The orbit above includes mass loss. The following notes describe the starting orbit.</p>
+      )}
       {p && o?.notes.map((note) => <p key={note}>{note}</p>)}
       {(p ? p.reference : h.reference) && <p>{p ? p.reference : h.reference}</p>}
       {[...new Set(Object.values((p ?? h).sources ?? {}))].map((source) => (
@@ -1005,12 +1017,22 @@ export function ExoExplorer({
                 {projection.star.stage} · {n(projection.star.age, 5)} Gyr · {n(projection.star.radius, 3)} R☉
                 {projection.ended && ' · End of track'}
                 {!!projection.engulfed && ' · ' + projection.engulfed + ' engulfed'}
-                {!!projection.uncertain && ' · ' + projection.uncertain + ' uncertain'}
-                {trackedOrbit && trackedState && !trackedState.unavailable && trackedState.scale > 1.001 && (
-                  <div title="Semimajor axis today and at the selected date">
-                    {trackedOrbit.planet.name} · {n(trackedOrbit.axis)} → {n(trackedState.axis)} AU
+                {!!projection.unbound && ' · ' + projection.unbound + ' unbound'}
+                {trackedOrbit && trackedState?.path === null && !trackedState.unavailable && (
+                  <div>
+                    {trackedOrbit.planet.name} · {n(trackedState.relative.length())} AU away
                   </div>
                 )}
+                {trackedOrbit &&
+                  trackedState &&
+                  !trackedState.unavailable &&
+                  trackedState.axis !== null &&
+                  trackedState.scale > 1.001 && (
+                    <div title="Semimajor axis today and at the selected date">
+                      {trackedOrbit.planet.name} · {n(trackedOrbit.axis)} → {n(trackedState.axis)} AU
+                      {trackedState.path && ' · Bound'}
+                    </div>
+                  )}
               </div>
             )}
             {days > MAX_DAY && !projection ? (
@@ -1190,10 +1212,11 @@ export function ExoExplorer({
           {evolution && (
             <p>
               After 2149 the clock follows a single-star model using the estimated age today. Slow mass loss
-              expands orbits. A planet leaves the model when its closest approach enters the star or when the
-              wind changes too fast for the approximation. Orbital phases are illustrative. Tides and
-              interactions between planets are omitted. The star holds its final modeled state at the end of
-              the track. Mutual gravity uses fixed stellar properties.
+              expands orbits. For rapid winds, the model follows each affected planet under the star’s
+              changing gravity. Its orbit can change shape or become unbound. A planet leaves the view when
+              its orbit reaches the star. Orbital phases are illustrative. Tides and interactions between
+              planets are omitted. The star holds its final modeled state at the end of the track. Mutual
+              gravity uses fixed stellar properties.
             </p>
           )}
           {gravity && (

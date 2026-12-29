@@ -334,6 +334,21 @@ export function orbitPosition(orbit: KeplerPath, jd: number, out = new Vector3()
   return evaluate(orbit, eccentricAnomaly(meanAnomaly(orbit, jd, offset), orbit.ecc), out);
 }
 
+// For r = P (cos E − e) + Q sin E, dE/dt = n / (1 − e cos E).
+// Recover E from the same position used by the renderer. This preserves the
+// fitted velocity even when the catalog's period and mass are inconsistent.
+export function orbitState(path: KeplerPath, jd: number) {
+  const position = orbitPosition(path, jd);
+  const c = position.dot(path.p) / path.p.lengthSq() + path.ecc;
+  const s = position.dot(path.q) / path.q.lengthSq();
+  const velocity = path.q
+    .clone()
+    .multiplyScalar(c)
+    .addScaledVector(path.p, -s)
+    .multiplyScalar((2 * Math.PI) / (path.period * (1 - path.ecc * c)));
+  return { position, velocity };
+}
+
 // Uniform eccentric-anomaly sampling for the path, not equal time steps.
 export function orbitPoint(orbit: KeplerPath, fraction: number, out = new Vector3()) {
   return evaluate(orbit, tau * fraction, out);

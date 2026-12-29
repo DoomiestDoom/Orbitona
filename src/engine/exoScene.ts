@@ -48,6 +48,7 @@ type Body = {
   focus: Exclude<FocusBody, null>;
   label: HTMLSpanElement;
   path?: THREE.LineLoop<THREE.BufferGeometry, THREE.LineBasicMaterial>;
+  windPath?: KeplerPath | null;
   radius: number | null;
   position: THREE.Vector3;
 };
@@ -320,27 +321,32 @@ export class ExoScene {
       ? this.tracks
           .filter((t) => !scope || (t.group === scope.group && t.kind === scope.kind))
           .map((t) => t.line)
-      : this.bodies.map((b) => (b.lost ? undefined : b.path));
+      : this.bodies.map((b) => (b.lost || b.windPath === null ? undefined : b.path));
     const frameCenter = scope
       ? scope.kind === 'pair'
         ? scope.group.anchor
         : scope.group.center
       : new THREE.Vector3();
+    const includePoint = () => {
+      point.sub(frameCenter).applyMatrix4(inverse);
+      overview = Math.max(
+        overview,
+        point.z + 2.26 * focal * Math.max(Math.abs(point.x) / freeW, Math.abs(point.y) / freeH),
+      );
+    };
     for (const path of paths) {
       if (!path) continue;
       const track = path.geometry.getAttribute('position');
       for (let i = 0; i < track.count; i++) {
-        point
-          .fromBufferAttribute(track, i)
-          .multiply(path.scale)
-          .add(path.position)
-          .sub(frameCenter)
-          .applyMatrix4(inverse);
-        overview = Math.max(
-          overview,
-          point.z + 2.26 * focal * Math.max(Math.abs(point.x) / freeW, Math.abs(point.y) / freeH),
-        );
+        point.fromBufferAttribute(track, i).multiply(path.scale).add(path.position);
+        includePoint();
       }
+    }
+    // Escaping planets have a position but no closed orbit to frame.
+    for (const body of this.bodies) {
+      if (body.lost || body.windPath !== null) continue;
+      point.copy(body.position);
+      includePoint();
     }
     const rad = focus ? this.physicalRadius(focus) : 0;
     const dist = focus
@@ -406,10 +412,31 @@ export class ExoScene {
       if (!body.orbit) continue;
       const state = epoch?.planets.get(body.orbit.planet);
       body.lost = !!state?.unavailable;
-      const scale = state?.scale ?? 1;
-      body.path!.scale.setScalar(scale);
+      const path = state?.path;
+      const line = body.path!;
+      if (body.windPath !== path) {
+        body.windPath = path;
+        // A wind can change both the eccentricity and the direction of
+        // periapsis. Restore the original geometry when seeking backwards.
+        if (path !== null) {
+          const vertices = line.geometry.getAttribute('position');
+          const point = new THREE.Vector3();
+          for (let i = 0; i < vertices.count; i++) {
+            orbitPoint(path ?? body.orbit, i / vertices.count, point);
+            vertices.setXYZ(i, point.x, point.y, point.z);
+          }
+          vertices.needsUpdate = true;
+          line.geometry.computeBoundingSphere();
+        }
+      }
+      line.scale.setScalar(path ? 1 : (state?.scale ?? 1));
       if (!body.lost) {
-        this.frameRadius = Math.max(this.frameRadius, body.orbit.axis * (1 + body.orbit.ecc) * scale);
+        const extent = state
+          ? state.axis === null
+            ? state.relative.length()
+            : state.axis * (1 + state.ecc)
+          : body.orbit.axis * (1 + body.orbit.ecc);
+        this.frameRadius = Math.max(this.frameRadius, extent);
       } else if (opt.focus === body.focus) {
         // Return to the system immediately, before the camera can fly into the star.
         opt.focus = null;
@@ -504,7 +531,7 @@ export class ExoScene {
       else body.position.copy(anchor);
       if (body.path && !hierarchy) {
         body.path.position.copy(this.host);
-        body.path.visible = !body.lost && !gravity && opt.lines && !focus;
+        body.path.visible = !body.lost && body.windPath !== null && !gravity && opt.lines && !focus;
       }
     }
     const w = this.canvas.clientWidth,

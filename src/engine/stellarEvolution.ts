@@ -1,6 +1,8 @@
 import { Vector3 } from 'three';
 import { AU_KM, SOLAR_DATA } from './solarData.ts';
 import { earthPerSun } from './exoDynamics.ts';
+import { rapidWindOrbit, type RapidWind } from './rapidWind.ts';
+import { DAYS_PER_GYR } from './windOrbit.ts';
 import type { Planet } from './exoplanets.ts';
 import type { Group, VisitSystem } from './multipleSystems.ts';
 import type { Component } from './multipleTypes.ts';
@@ -30,6 +32,7 @@ type Orbit = {
   assumedCircular?: boolean;
   inferredAxis?: boolean;
   companion?: { mass: number; light: number | null };
+  rapid?: RapidWind;
 };
 
 // Heliocentric osculating elements at the reference epoch. Use the
@@ -230,18 +233,41 @@ export function stellarCurve(track: StellarTrack, quantity: StellarQuantity) {
   return { low, high, height };
 }
 
-// Isotropic winds, slow compared with the orbital period. Preserve
-// a(M + m) and eccentricity, including the planet's dynamical mass.
+// Slow winds preserve a(M + m) and eccentricity. During or after a
+// rapid wind, use the instantaneous elements from the integrated state.
 export function orbitAt(o: Orbit, reference: StellarSample, s: StellarSample) {
   const rest = o.mass + (o.companion?.mass ?? 0);
   const factor = (reference.mass + rest) / (s.mass + rest);
-  const axis = o.axis * factor;
-  const period = o.period * factor * factor;
-  const flux =
-    o.companion?.light === null
-      ? null
-      : (s.luminosity + (o.companion?.light ?? 0)) / (axis ** 2 * Math.sqrt(1 - o.ecc ** 2));
-  return { axis, period, flux, peri: axis * (1 - o.ecc), apo: axis * (1 + o.ecc) };
+  const motion = o.rapid?.((s.age - reference.age) * DAYS_PER_GYR);
+  const light = o.companion?.light === null ? null : s.luminosity + (o.companion?.light ?? 0);
+  if (motion && !motion.path) {
+    return {
+      unbound: true as const,
+      axis: null,
+      period: null,
+      apo: null,
+      peri: motion.peri,
+      ecc: motion.ecc,
+      distance: motion.relative.length(),
+      x: motion.relative.dot(motion.p),
+      y: motion.relative.dot(motion.q),
+      flux: light === null ? null : light / motion.relative.lengthSq(),
+    };
+  }
+  const axis = motion?.path?.axis ?? o.axis * factor;
+  const period = motion?.path?.period ?? o.period * factor * factor;
+  const ecc = motion?.ecc ?? o.ecc;
+  const flux = light === null ? null : light / (axis ** 2 * Math.sqrt(1 - ecc ** 2));
+  return {
+    unbound: false as const,
+    integrated: !!motion,
+    axis,
+    period,
+    flux,
+    ecc,
+    peri: axis * (1 - ecc),
+    apo: axis * (1 + ecc),
+  };
 }
 
 // Locate the first future crossing and retain that event when scrubbing
@@ -287,18 +313,18 @@ export function evolutionFor(target: EvolutionTarget) {
     });
   }
   const planets = planetOrbits(system, component).map((o) => {
+    const fit = system?.orbits.find((path) => path.planet.name === o.name);
+    if (fit) {
+      const rest = o.mass + (o.companion?.mass ?? 0);
+      o.rapid = rapidWindOrbit(track, reference, rest, fit, interaction);
+    }
     const engulfed = o.companion
       ? Infinity
-      : crossing(track, reference, (s) => orbitAt(o, reference, s).peri - s.radius * solarAU);
-    // A rapid wind relative to this orbit violates the slow-loss model.
-    const fast =
-      track.points.find((s, i) => {
-        if (!i || s.age <= reference.age) return false;
-        const last = track.points[i - 1];
-        const lost = (last.mass - s.mass) / (s.mass + o.mass + (o.companion?.mass ?? 0));
-        return lost * orbitAt(o, reference, s).period > 0.1 * (s.age - last.age) * 365.25e9;
-      })?.age ?? Infinity;
-    return { ...o, engulfed, limit: Math.min(interaction, fast) };
+      : crossing(track, reference, (s) => {
+          const orbit = orbitAt(o, reference, s);
+          return (orbit.unbound ? orbit.distance : orbit.peri) - s.radius * solarAU;
+        });
+    return { ...o, engulfed, limit: interaction };
   });
   const initialName = typeof focus === 'string' ? focus : focus?.name;
   const selected = planets.find((p) => p.name === initialName) ?? planets[system ? 0 : 2];

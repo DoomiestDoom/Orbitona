@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { MAX_DAY } from './calendar.ts';
-import { orbitPosition } from './exoDynamics.ts';
+import { orbitPosition, type KeplerPath } from './exoDynamics.ts';
 import type { Planet } from './exoplanets.ts';
 import type { VisitSystem } from './multipleSystems.ts';
 import { evolutionFor } from './stellarEvolution.ts';
@@ -10,10 +10,13 @@ import { DAYS_PER_GYR, windOrbit } from './windOrbit.ts';
 
 type PlanetState = {
   scale: number;
-  axis: number;
-  period: number;
+  axis: number | null;
+  period: number | null;
+  ecc: number;
+  // Undefined uses the scaled catalog path. Null is an open trajectory.
+  path?: KeplerPath | null;
   relative: Vector3;
-  unavailable?: 'Engulfed' | 'Wind too rapid';
+  unavailable?: 'Engulfed';
 };
 
 // Prepare only once per visit. The standalone evolution explorer can show
@@ -37,34 +40,36 @@ export function visitEvolution(system: VisitSystem) {
     let mass = star.mass,
       reflexCount = 0,
       engulfed = 0,
-      uncertain = 0;
+      unbound = 0;
     for (const { orbit, p, wind } of orbits) {
       const { scale, phaseDays } = wind(days);
-      const relative = orbitPosition(orbit, SYSTEM_EPOCH_JD + phaseDays).multiplyScalar(scale);
-      // A loss of model validity before contact precludes predicting contact.
-      const unavailable =
-        p.limit <= p.engulfed && star.age >= p.limit
-          ? 'Wind too rapid'
-          : star.age >= p.engulfed
-            ? 'Engulfed'
-            : undefined;
+      const motion = p.rapid?.(days);
+      const path = motion?.path;
+      const relative =
+        motion?.relative ?? orbitPosition(orbit, SYSTEM_EPOCH_JD + phaseDays).multiplyScalar(scale);
+      const unavailable = star.age >= p.engulfed ? 'Engulfed' : undefined;
       planets.set(orbit.planet, {
-        scale,
-        axis: orbit.axis * scale,
-        period: orbit.period * scale ** 2,
+        scale: motion ? (path ? path.axis / orbit.axis : 1) : scale,
+        axis: path === null ? null : (path?.axis ?? orbit.axis * scale),
+        period: path === null ? null : (path?.period ?? orbit.period * scale ** 2),
+        ecc: motion?.ecc ?? orbit.ecc,
+        path,
         relative,
         unavailable,
       });
-      if (unavailable === 'Engulfed') engulfed++;
-      else if (unavailable) uncertain++;
-      else if (p.mass) {
+      if (unavailable) {
+        engulfed++;
+        continue;
+      }
+      if (path === null) unbound++;
+      if (p.mass) {
         mass += p.mass;
         host.addScaledVector(relative, -p.mass);
         reflexCount++;
       }
     }
     host.divideScalar(mass);
-    const active = planets.size - engulfed - uncertain;
+    const active = planets.size - engulfed;
     return {
       star,
       host,
@@ -72,7 +77,7 @@ export function visitEvolution(system: VisitSystem) {
       active,
       reflexCount,
       engulfed,
-      uncertain,
+      unbound,
       ended: age >= track.points.at(-1)!.age,
     };
   };

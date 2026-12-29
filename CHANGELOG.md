@@ -25,6 +25,11 @@
 
 ## 2026-12-26
 
+- **Exoplanets → HR 8799** keeps planet b visible through rapid stellar
+  mass loss. Jump to year **2785970250** and select **b** to see its
+  changing orbit. Both the system view and **Evolution** now follow
+  affected planets through rapid winds.
+
 - **Exoplanets → Transit** lets you adjust **Path height** between
   Center, Grazing and Miss. Visit **TRAPPIST-1 e**, tap **Midpoint**
   and raise the path. Watch the dip in starlight get shorter before

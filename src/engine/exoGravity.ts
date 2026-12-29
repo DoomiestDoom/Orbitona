@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { earthPerSun, orbitPosition, type KeplerPath } from './exoDynamics.ts';
+import { earthPerSun, orbitState } from './exoDynamics.ts';
 import type { Planet } from './exoplanets.ts';
 import type { Group, VisitSystem } from './multipleSystems.ts';
 import { AU_KM, SOLAR_DATA } from './solarData.ts';
@@ -27,21 +27,6 @@ export function gravityUnavailable(system: VisitSystem): string | null {
   return null;
 }
 
-// For r = P (cos E − e) + Q sin E, dE/dt = n / (1 − e cos E).
-// Recover E from the same position used by the renderer. This preserves the
-// fitted velocity even when the catalog's period and mass are inconsistent.
-function state(path: KeplerPath, jd: number) {
-  const position = orbitPosition(path, jd);
-  const c = position.dot(path.p) / path.p.lengthSq() + path.ecc;
-  const s = position.dot(path.q) / path.q.lengthSq();
-  const velocity = path.q
-    .clone()
-    .multiplyScalar(c)
-    .addScaledVector(path.p, -s)
-    .multiplyScalar((2 * Math.PI) / (path.period * (1 - path.ecc * c)));
-  return { position, velocity };
-}
-
 function initialBodies(system: VisitSystem, jd: number) {
   const stars: GravityBody[] = [],
     planets: GravityBody[] = [];
@@ -49,7 +34,7 @@ function initialBodies(system: VisitSystem, jd: number) {
     const mass = group?.mass ?? system.totalMass;
     const first = planets.length;
     for (const orbit of group?.orbits ?? system.orbits) {
-      const relative = state(orbit, jd);
+      const relative = orbitState(orbit, jd);
       const m = orbit.massUsed ?? 0;
       planets.push({
         ...relative,
@@ -67,7 +52,7 @@ function initialBodies(system: VisitSystem, jd: number) {
     if (group?.children && group.path) {
       const [a, b] = group.children;
       const total = a.mass + b.mass;
-      const relative = state(group.path, jd);
+      const relative = orbitState(group.path, jd);
       for (const child of [a, b]) {
         const scale = child === a ? -b.mass / total : a.mass / total;
         place(

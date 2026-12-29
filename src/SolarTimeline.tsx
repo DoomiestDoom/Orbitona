@@ -210,7 +210,8 @@ export function SolarTimeline({ engine, days, watch, idle }: Props) {
       <div className="sun-note">
         <span>{atMin ? beforePeak : message}</span>
         <span title="Earth’s orbital semimajor axis. Tidal drag could lead to engulfment.">
-          Earth {earth.axis.toFixed(2)} AU{lost.length === 2 && ' · Tides omitted'}
+          Earth {earth.axis === null ? 'unbound' : earth.axis.toFixed(2) + ' AU'}
+          {lost.length === 2 && ' · Tides omitted'}
         </span>
       </div>
     </section>
