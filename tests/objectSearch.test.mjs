@@ -158,6 +158,19 @@ test('MPC numbers match whole catalog IDs while scene names and other searches a
   assert.deepEqual(ids('MPC 52', 'All', scene), ['belt/Europa', 'scene/76']);
 });
 
+test('displayed minor planet numbers find the same objects as full MPC IDs', () => {
+  const ids = (query, filter, scene) => searchObjects(query, filter, scene).map((row) => row.id);
+  assert.deepEqual(ids('No. 1'), ['belt/Ceres']);
+  assert.deepEqual(ids('No. 52'), ['belt/Europa']);
+  assert.deepEqual(ids('no.５２０'), ['belt/Franziska']);
+  assert.deepEqual(ids('No. 52', 'TNOs'), []);
+  assert.deepEqual(ids('No. 13434'), []);
+  assert.deepEqual(ids('No. 134340'), ids('MPC 134340'));
+  assert.ok(ids('NO16').includes('belt/515836'));
+  const scene = [{ id: 76, name: 'No. 520 model', bodyClass: 'planet' }];
+  assert.deepEqual(ids('No. 52', 'All', scene), ['belt/Europa', 'scene/76']);
+});
+
 test('exact primary designations find TNO moons without promoting or duplicating them', () => {
   const ids = (query, filter) => searchObjects(query, filter).map((row) => row.id);
   const moons = ['Charon', 'Styx', 'Nix', 'Kerberos', 'Hydra'].map((name) => 'moon/Pluto/' + name);

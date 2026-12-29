@@ -280,8 +280,11 @@ export function searchObjects(
   const key = catalogKey(text);
   const queryType = category === 'Current scene' ? undefined : typeNames.get(key);
   const term = queryType ? '' : key;
+  // Match the displayed “No. 52” as MPC 52. Require the dot so NO16 still finds 2015 NO16.
+  const number = text.normalize('NFKD').match(/^no\.\s*(\d+)$/)?.[1];
+  const aliasTerm = number ? 'mpc' + number : term;
   // MPC 52 identifies Europa, not Franziska (MPC 520). Bare numbers can still be fragments.
-  const exactMpc = /^mpc\d+$/.test(term);
+  const exactMpc = /^mpc\d+$/.test(aliasTerm);
   // Only match a full parent group here. A general alias would make “Moon” match every moon.
   const moonParent = term.match(/^(.+)moons$/)?.[1];
   const browsingPairs = !term && (selectedType === 'Circumbinary planets' || queryType === 'Circumbinary planets');
@@ -345,7 +348,7 @@ export function searchObjects(
     }
     if (!term || raw === row.title) buckets[0].push(row);
     else if (title === term) buckets[1].push(row);
-    else if (aliases.includes(term) || (moonParent && row.subject.kind === 'moon' && context === moonParent)) {
+    else if (aliases.includes(aliasTerm) || (moonParent && row.subject.kind === 'moon' && context === moonParent)) {
       buckets[2].push(row);
     } else {
       const rank = exactMpc ? undefined : partialRank(term, title, aliases, context);
@@ -354,7 +357,7 @@ export function searchObjects(
       // Require the full key so MPC 13434 doesn't match Pluto's moons.
       else if (
         row.subject.kind === 'moon' && row.subject.companion &&
-        index.primaryAliases.get(row.subject.companion.host)?.includes(term)
+        index.primaryAliases.get(row.subject.companion.host)?.includes(aliasTerm)
       ) buckets[5].push(row);
     }
   }

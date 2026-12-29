@@ -426,7 +426,10 @@ offlineTest(
     assert.match(await objects.last().textContent(), /^Deimos/);
     await queryBox.fill('MPC 52');
     assert.equal(await objects.count(), 1);
-    assert.match(await objects.textContent(), /^Europa/);
+    assert.match(await objects.textContent(), /^Europa.*No\. 52$/);
+    await queryBox.fill('No. 52');
+    assert.equal(await objects.count(), 1);
+    assert.match(await objects.textContent(), /^Europa.*No\. 52$/);
     await queryBox.fill('MPC 13434');
     assert.equal(await objects.count(), 0);
     await queryBox.fill('MPC 134340');
