@@ -215,6 +215,8 @@ export function searchSizes(query: string, kind?: Filter): SizeBody[] {
   }
   const term = catalogKey(raw);
   if (!term) return [];
+  // As in object search, require the full MPC number but allow bare numeric fragments.
+  const exactMpc = /^mpc\d+$/.test(term);
   search ??= sizeCatalog().map((body) => {
     const primary = body.kind === 'moon' && body.parentName ? catalogSize('belt/' + body.parentName) : undefined;
     return {
@@ -229,9 +231,9 @@ export function searchSizes(query: string, kind?: Filter): SizeBody[] {
     // Kepler-16 b is a planet, Kepler-16 B a star. Keep both searchable.
     if (name === term) matches[suffix === body.name.at(-1) ? 0 : 1].push(body);
     else if (aliases.includes(term)) matches[2].push(body);
-    else if (name.startsWith(term)) matches[3].push(body);
-    else if (aliases.some((alias) => alias.startsWith(term))) matches[4].push(body);
-    else if (name.includes(term) || aliases.some((alias) => alias.includes(term))) matches[5].push(body);
+    else if (!exactMpc && name.startsWith(term)) matches[3].push(body);
+    else if (!exactMpc && aliases.some((alias) => alias.startsWith(term))) matches[4].push(body);
+    else if (!exactMpc && (name.includes(term) || aliases.some((alias) => alias.includes(term)))) matches[5].push(body);
     // Match a primary’s full designation only after the moon’s own names and aliases.
     else if (primaryAliases?.includes(term)) matches[6].push(body);
   }

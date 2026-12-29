@@ -45,7 +45,7 @@ test('gallery filters cover every destination, including stars with no known dis
   assert.ok(far.some((stop) => !stop.distanceLy));
   assert.deepEqual(searchFlybys('Europa').map((d) => d.id), ['moon/Europa', 'belt/Europa']);
   assert.deepEqual(searchFlybys('Mars moons').map((d) => d.id), ['moon/Phobos', 'moon/Deimos']);
-  assert.equal(searchFlybys('MPC 52')[0].id, 'belt/Europa');
+  assert.deepEqual(searchFlybys('MPC 52').map((d) => d.id), ['belt/Europa']);
   assert.deepEqual(searchFlybys('MPC 134340'), searchFlybys('Pluto'));
   assert.equal(searchFlybys('Kepler-16 b')[0].id, 'planet/Kepler-16 b');
   assert.ok(searchFlybys('Kepler-16').every((d) => tourDestination(d.id) === d));

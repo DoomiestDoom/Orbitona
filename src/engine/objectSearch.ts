@@ -280,6 +280,8 @@ export function searchObjects(
   const key = catalogKey(text);
   const queryType = category === 'Current scene' ? undefined : typeNames.get(key);
   const term = queryType ? '' : key;
+  // MPC 52 identifies Europa, not Franziska (MPC 520). Bare numbers can still be fragments.
+  const exactMpc = /^mpc\d+$/.test(term);
   // Only match a full parent group here. A general alias would make “Moon” match every moon.
   const moonParent = term.match(/^(.+)moons$/)?.[1];
   const browsingPairs = !term && (selectedType === 'Circumbinary planets' || queryType === 'Circumbinary planets');
@@ -346,7 +348,7 @@ export function searchObjects(
     else if (aliases.includes(term) || (moonParent && row.subject.kind === 'moon' && context === moonParent)) {
       buckets[2].push(row);
     } else {
-      const rank = partialRank(term, title, aliases, context);
+      const rank = exactMpc ? undefined : partialRank(term, title, aliases, context);
       if (rank !== undefined) buckets[rank].push(row);
       // A primary's designation is parent context, not the moon's own alias.
       // Require the full key so MPC 13434 doesn't match Pluto's moons.

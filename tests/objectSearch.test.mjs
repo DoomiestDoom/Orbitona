@@ -143,6 +143,21 @@ test('a full parent name followed by moons finds that group without broadening p
   assert.deepEqual(ids('Mars moons', 'All', scene), ['scene/76', ...mars]);
 });
 
+test('MPC numbers match whole catalog IDs while scene names and other searches allow fragments', () => {
+  const ids = (query, filter, scene) => searchObjects(query, filter, scene).map((row) => row.id);
+  for (const query of ['MPC 52', 'mPc-５２', '(52) Eur']) {
+    assert.deepEqual(ids(query), ['belt/Europa'], query);
+  }
+  assert.deepEqual(ids('MPC 520'), ['belt/Franziska']);
+  assert.deepEqual(ids('MPC 52', 'Asteroids'), ['belt/Europa']);
+  assert.deepEqual(ids('MPC 52', 'TNOs'), []);
+  assert.deepEqual(ids('MPC 13434'), []);
+  assert.ok(ids('13434').includes('belt/Pluto'));
+  assert.ok(ids('MPC').includes('belt/Europa'));
+  const scene = [{ id: 76, name: 'MPC 520 model', bodyClass: 'planet' }];
+  assert.deepEqual(ids('MPC 52', 'All', scene), ['belt/Europa', 'scene/76']);
+});
+
 test('exact primary designations find TNO moons without promoting or duplicating them', () => {
   const ids = (query, filter) => searchObjects(query, filter).map((row) => row.id);
   const moons = ['Charon', 'Styx', 'Nix', 'Kerberos', 'Hydra'].map((name) => 'moon/Pluto/' + name);

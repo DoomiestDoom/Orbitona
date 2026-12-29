@@ -424,6 +424,11 @@ offlineTest(
     assert.equal(await objects.count(), 2);
     assert.match(await objects.first().textContent(), /^Phobos/);
     assert.match(await objects.last().textContent(), /^Deimos/);
+    await queryBox.fill('MPC 52');
+    assert.equal(await objects.count(), 1);
+    assert.match(await objects.textContent(), /^Europa/);
+    await queryBox.fill('MPC 13434');
+    assert.equal(await objects.count(), 0);
     await queryBox.fill('MPC 134340');
     await objectType.selectOption('Moons');
     assert.equal(await objects.count(), 5);

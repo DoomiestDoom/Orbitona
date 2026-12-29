@@ -234,6 +234,7 @@ offlineTest(
     await activate('Solar System');
     await activate('Main belt');
     await search.fill('MPC 52');
+    assert.equal(await page.getByRole('option').count(), 1);
     await search.press('Enter');
     await sizes.getByText(/Europa has 10\.27× the diameter and 1,084× the volume of \(52\) Europa/).waitFor();
     assert.ok(await button('Spin').isDisabled());
