@@ -155,13 +155,14 @@ offlineTest(
       assert.deepEqual(await rows.evaluateAll((items) => items.map((row) => row.dataset.companion)), expected, query);
     };
     const pluto = ['Pluto/Charon', 'Pluto/Styx', 'Pluto/Nix', 'Pluto/Kerberos', 'Pluto/Hydra'];
-    for (const alias of ['134340', '1930 BM', 'MPC 134340', '(134340) Pluto']) {
+    for (const alias of ['134340', '1930 BM', 'MPC 134340', 'No. 134340', '(134340) Pluto']) {
       await checkMoons(alias, pluto);
     }
     await checkMoons('Pluto moons', pluto);
     await checkMoons('Plu moons', []);
     await checkMoons('Quaoar moons', ['Quaoar/Weywot']);
     await checkMoons('MPC 13434', []);
+    await checkMoons('No. 13434', []);
     await checkMoons('MPC 50000', ['Quaoar/Weywot']);
     await checkMoons('Pluto & Charon', ['Pluto/Charon']);
     await checkMoons('Charon Pluto', ['Pluto/Charon']);

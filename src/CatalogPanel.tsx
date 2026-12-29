@@ -9,6 +9,7 @@ import { SunPassages } from './SunPassages';
 import { hasMajorOrbit } from './engine/majorMoons';
 import { Panel } from './controls';
 import {
+  catalogSearchTerm,
   confirmed,
   CompanionLinks,
   matchesBeltAlias,
@@ -145,7 +146,7 @@ function CatalogGroupView({
   const orbitPeriod = (item: CatalogEntry) => period(item.periodDays * scale ** 2);
   const entry = name && entries.find((item) => item.name === name);
   const matches = useMemo(() => {
-    const term = searchKey(query);
+    const term = catalogSearchTerm(query);
     if (!term && query.trim()) return [];
     const filtered = term
       ? entries.filter(

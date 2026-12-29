@@ -287,11 +287,16 @@ offlineTest(
     await checkOrbits('MPC 52', ['Europa']);
     await checkComposingEscape('MPC 52');
     await checkOrbits('MPC 520', ['Franziska']);
+    await checkOrbits('No. 52', ['Europa']);
+    await checkOrbits('  nO.５２０  ', ['Franziska']);
+    await checkOrbits('No. 16', ['Psyche']);
+    await checkOrbits('NO16', ['515836']);
     await checkOrbits('(52) Eur', ['Europa']);
     await checkOrbits('(52) Europa', ['Europa']);
     await checkOrbits('a858-ca', ['Europa']);
     await checkOrbits('2016 LQ9', ['516160']);
     await checkOrbits('MPC 516160', ['516160']);
+    await checkOrbits('No. 516160', ['516160']);
     await checkOrbits('516160516160', []);
     await activate('Back');
     await page.locator('.catalog .choice').filter({ hasText: 'Jupiter' }).press('Enter');
@@ -302,6 +307,7 @@ offlineTest(
     await checkOrbits('Mars moons', []);
     await checkOrbits('Jup moons', []);
     await checkOrbits('MPC 52', []);
+    await checkOrbits('No. 52', []);
     await checkOrbits('Jupiter Europa', ['Europa']);
     await checkOrbits('Europa Jupiter', ['Europa']);
     await checkOrbits('Jupiter & Io', ['Io']);
@@ -336,6 +342,8 @@ offlineTest(
     assert.ok(await topOrbit.locator('svg.catalog-shape').isVisible());
     await checkOrbits('1930 BM', ['Pluto']);
     await checkOrbits('134340', ['Pluto']);
+    await checkOrbits('No. 134340', ['Pluto']);
+    await checkOrbits('No. 13434', []);
     await checkOrbits('Pluto moons', ['Pluto']);
     await checkOrbits('Jupiter moons', []);
     await checkOrbits('Charon', ['Pluto']);

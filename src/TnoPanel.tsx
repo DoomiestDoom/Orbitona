@@ -39,6 +39,12 @@ export function searchKey(value: string) {
     .replace(/[\p{M}\sʻʼ’'()/-]/gu, '');
 }
 
+export function catalogSearchTerm(query: string) {
+  // Match the object finder’s “No. 52” as MPC 52. Keep the dot mandatory so NO16 finds 2015 NO16.
+  const number = query.trim().normalize('NFKD').match(/^no\.\s*(\d+)$/i)?.[1];
+  return number ? 'mpc' + number : searchKey(query);
+}
+
 const minorPlanets: Record<string, string[]> = beltAliases;
 
 export function matchesBeltAlias(name: string, term: string) {
@@ -165,7 +171,7 @@ export function TnoIndex({
   const head = useRef<HTMLButtonElement>(null);
   const plotted = filter === 'Orbits';
   const matches = useMemo(() => {
-    const term = searchKey(query);
+    const term = catalogSearchTerm(query);
     if (!term && query.trim()) return [];
     const list = records.filter(
       ({ host, moon }) =>
