@@ -25,6 +25,25 @@ offlineTest(
     await secondBody.tap();
     const closest = button('Closest size');
     const best = page.getByRole('option').first();
+    await activate('Stars');
+    await search.fill('Europa');
+    await button('Search all bodies').press('Space');
+    assert.equal(await button('All').getAttribute('aria-pressed'), 'true');
+    assert.ok(await search.evaluate((input) => input.matches(':focus')));
+    assert.equal(await search.inputValue(), 'Europa');
+    assert.equal(await search.getAttribute('aria-activedescendant'), 'object-option-0');
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await search.getAttribute('aria-activedescendant'), 'object-option-1');
+
+    await activate('Closest size');
+    await search.fill('Terra');
+    await activate('Show all matches');
+    assert.equal(await closest.getAttribute('aria-pressed'), 'false');
+    assert.ok(await search.evaluate((input) => input.matches(':focus')));
+    assert.equal(await search.inputValue(), 'Terra');
+    assert.equal(await search.getAttribute('aria-activedescendant'), 'object-option-0');
+    assert.match(await best.textContent(), /^Earth/);
+    await search.fill('');
     await search.press('ArrowDown');
     await activate('Closest size');
     assert.equal(await best.getAttribute('aria-selected'), 'true');

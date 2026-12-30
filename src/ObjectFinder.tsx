@@ -128,7 +128,7 @@ export function SearchDialog<T>({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const focusAfterMore = useRef(false);
+  const restoreInputFocus = useRef(false);
   const [selected, setSelected] = useState(0);
   const [limit, setLimit] = useState(pageSize);
   const active = Math.min(selected, results.length - 1);
@@ -153,8 +153,8 @@ export function SearchDialog<T>({
   }, []);
 
   useLayoutEffect(() => {
-    if (focusAfterMore.current) {
-      focusAfterMore.current = false;
+    if (restoreInputFocus.current) {
+      restoreInputFocus.current = false;
       input.current?.focus({ preventScroll: true });
     }
     document.getElementById('object-option-' + active)?.scrollIntoView({ block: 'nearest' });
@@ -221,7 +221,17 @@ export function SearchDialog<T>({
           </button>
         </div>
         {children}
-        <div className="object-scroll" key={category + '/' + query}>
+        <div
+          className="object-scroll"
+          key={category + '/' + query}
+          onClick={(e) => {
+            // Empty-state buttons change category, removing the focused button.
+            // Return keyboard users to the input without reopening the keyboard on taps.
+            if (!results.length && e.detail === 0 && e.target instanceof HTMLButtonElement) {
+              restoreInputFocus.current = true;
+            }
+          }}
+        >
           <div id="object-results" role="listbox" aria-label="Objects">
             {results.slice(0, limit).map((result, i) => (
               <button
@@ -248,7 +258,7 @@ export function SearchDialog<T>({
                 // Resume keyboard navigation at the first new result. Leave direct taps alone.
                 if (e.detail === 0) {
                   setSelected(limit);
-                  focusAfterMore.current = true;
+                  restoreInputFocus.current = true;
                 }
               }}
             >
