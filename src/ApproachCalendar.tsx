@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Radio, RotateCcw } from 'lucide-react';
 import { approachCalendar, planetDisk, type Approach } from './engine/approaches';
 import { dayOf, MAX_DAY, MIN_DAY, solarClock, yearAt } from './engine/calendar';
@@ -257,6 +257,16 @@ function DistanceCurve({
   const { disk, x, y } = points[offset - min];
   const { km } = disk;
   const dateTime = time(center + offset);
+  const slider = useRef<HTMLInputElement>(null);
+  const focusPending = useRef(false);
+
+  // Closest disables itself. Resume keyboard navigation once the slider shows the reset date.
+  useLayoutEffect(() => {
+    if (!focusPending.current) return;
+    focusPending.current = false;
+    slider.current?.focus();
+  }, [offset]);
+
   return (
     <>
       <div className="approach-readout" role="status" aria-label={SOLAR_DATA[event.index].name} aria-atomic="true">
@@ -285,7 +295,15 @@ function DistanceCurve({
       </div>
       <div className="approach-tools">
         <span>Distance (million km)</span>
-        <button disabled={!offset} onClick={() => seek(0)}><RotateCcw />Closest</button>
+        <button
+          disabled={!offset}
+          onClick={(e) => {
+            focusPending.current = e.detail === 0;
+            seek(0);
+          }}
+        >
+          <RotateCcw />Closest
+        </button>
       </div>
       <DistancePlot
         line={line} x={x} y={y} high={millions(hi)} low={millions(lo)}
@@ -293,6 +311,7 @@ function DistanceCurve({
         middle={(offset > 0 ? '+' : '') + (offset === 0 ? 'Closest' : offset + (Math.abs(offset) === 1 ? ' day' : ' days'))}
       >
         <input
+          ref={slider}
           type="range"
           aria-label="Days from closest approach"
           aria-valuetext={dateTime + ', ' + millions(km) + ' million km, ' + diskLabel(disk, true)}

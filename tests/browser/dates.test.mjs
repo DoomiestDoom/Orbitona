@@ -85,7 +85,22 @@ async function checkApproaches(page, button, activate) {
   await chart.press('ArrowRight');
   assert.match(await chart.getAttribute('aria-valuetext'), /26 Oct 2026/);
   assert.equal(await phases.locator('[aria-pressed=true]').count(), 0);
-  await button('Closest').tap();
+  const closest = button('Closest');
+  for (const key of ['Enter', 'Space']) {
+    await page.keyboard.press('Shift+Tab');
+    assert.ok(await closest.evaluate((el) => el.matches(':focus')));
+    await page.keyboard.press(key);
+    assert.ok(await chart.evaluate((el) => el.matches(':focus')), `Expected graph focus after ${key}`);
+    assert.equal(await chart.inputValue(), '0');
+    assert.ok(await closest.isDisabled());
+    assert.match(await chart.getAttribute('aria-valuetext'), /25 Oct 2026/);
+    assert.ok(await button('Play').isVisible());
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await chart.inputValue(), '1');
+    assert.match(await chart.getAttribute('aria-valuetext'), /26 Oct 2026/);
+  }
+  await closest.tap();
+  assert.equal(await chart.evaluate((el) => el.matches(':focus')), false);
   assert.equal(await chart.inputValue(), '0');
   assert.equal(await phases.locator('[aria-pressed=true]').textContent(), '25 Oct');
   await year.selectOption('2149');
