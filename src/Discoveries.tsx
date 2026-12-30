@@ -58,7 +58,13 @@ export function Discoveries({
   const [scene, setScene] = useState<DiscoveryScene>();
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const step = (delta: number) => {
-    if (results.length > 1) setSubject(results[(index + delta + results.length) % results.length]);
+    if (results.length <= 1) return;
+    const next = results[(index + delta + results.length) % results.length];
+    // Keep arrow keys working when the focused Compare button disappears.
+    if (dialog.current?.querySelector('.discovery-scale:focus') && discoverySizeIndex(next) === undefined) {
+      dialog.current.querySelector<HTMLButtonElement>('.gallery-trigger')?.focus();
+    }
+    setSubject(next);
   };
 
   useLayoutEffect(() => {

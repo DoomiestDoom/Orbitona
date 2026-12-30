@@ -23,6 +23,21 @@ async function checkDiscoveries(page, button) {
   await button('Play flyby').tap();
   await button('Pause flyby').tap();
 
+  // Arrow keys must keep working when the next flyby has no size to compare.
+  await button('Compare Saturn with Earth').focus();
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await title.textContent(), 'WASP-28');
+  assert.ok(await button('Compare WASP-28 with Earth').evaluate((el) => el.matches(':focus')));
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await title.textContent(), '2015 TA361');
+  assert.equal(await viewer.locator('.discovery-scale').count(), 0);
+  assert.ok(await button('Flyby gallery').evaluate((el) => el.matches(':focus')));
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await title.textContent(), 'WASP-28');
+  assert.ok(await button('Flyby gallery').evaluate((el) => el.matches(':focus')));
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await title.textContent(), first);
+
   await button('Flyby gallery').tap();
   const gallery = page.getByRole('dialog', { name: 'Flyby gallery' });
   const tiles = gallery.locator('.flyby-open');
