@@ -129,6 +129,8 @@ function tint(planet: Planet) {
             : '#88baf8';
 }
 
+const firstPage = { limit: 32, focusIndex: -1 };
+
 export function SystemFinder({
   initial = '',
   travel,
@@ -140,7 +142,7 @@ export function SystemFinder({
 }) {
   const [query, setQuery] = useState(initial),
     [mode, filter] = useState<Filter>('Highlights'),
-    [limit, setLimit] = useState(32);
+    [{ limit, focusIndex }, setPage] = useState(firstPage);
   const items = useMemo(() => {
     const q = query.trim();
     if (mode === 'Multiple stars')
@@ -207,7 +209,7 @@ export function SystemFinder({
             aria-label="Find a system"
             onChange={(e) => {
               setQuery(e.target.value);
-              setLimit(32);
+              setPage(firstPage);
             }}
             onKeyDown={(e) => {
               // Let the IME handle Enter and keep Escape from closing the finder.
@@ -226,7 +228,7 @@ export function SystemFinder({
               aria-pressed={g === mode}
               onClick={() => {
                 filter(g);
-                setLimit(32);
+                setPage(firstPage);
               }}
             >
               {g === 'Highlights' && query.trim() ? 'Matches' : g}
@@ -234,7 +236,7 @@ export function SystemFinder({
           ))}
         </div>
         <div className="star-results" key={mode + query}>
-          {items.slice(0, limit).map((d) => {
+          {items.slice(0, limit).map((d, i) => {
             const h = d.host;
             const match = query.trim() && planetForQuery(h, query);
             const m = multipleFor(h.name);
@@ -247,6 +249,7 @@ export function SystemFinder({
             return (
               <button
                 className="exo-result"
+                autoFocus={i === focusIndex}
                 aria-label={'Travel to ' + title}
                 key={d.star?.id + '-' + h.name}
                 onClick={() => choose(d)}
@@ -283,7 +286,12 @@ export function SystemFinder({
             );
           })}
           {items.length > limit && (
-            <button onClick={() => setLimit((l) => l + 48)}>
+            <button
+              onClick={(e) => {
+                // Resume keyboard navigation at the first new destination without moving focus on taps.
+                setPage({ limit: limit + 48, focusIndex: e.detail === 0 ? limit : -1 });
+              }}
+            >
               Show more · {n(items.length - limit)} left
             </button>
           )}

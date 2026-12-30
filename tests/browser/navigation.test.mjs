@@ -51,6 +51,42 @@ async function checkPortrait(page, button) {
   await button('Reset view').tap();
 }
 
+async function checkSystemPaging(page, search) {
+  const finder = page.getByRole('dialog', { name: 'Explore planetary systems' });
+  const systems = finder.locator('.exo-result');
+  const more = finder.getByRole('button', { name: /^Show more/ });
+  const focusedInView = (index) => systems.nth(index).evaluate((el) => {
+    const row = el.getBoundingClientRect();
+    const list = el.parentElement.getBoundingClientRect();
+    return el.matches(':focus') &&
+      row.top >= Math.max(0, list.top) - 1 && row.bottom <= Math.min(innerHeight, list.bottom) + 1;
+  });
+
+  await search.fill('WASP-1');
+  assert.equal(await systems.count(), 32);
+  await more.press('Enter');
+  assert.equal(await systems.count(), 80);
+  assert.ok(await focusedInView(32));
+  await page.keyboard.press('Tab');
+  assert.ok(await systems.nth(33).evaluate((el) => el.matches(':focus')));
+  await more.press('Space');
+  assert.equal(await more.count(), 0);
+  assert.ok(await focusedInView(80));
+
+  await search.fill('Kepler');
+  assert.equal(await systems.count(), 32);
+  const scrollTop = () => finder.locator('.star-results').evaluate((el) => el.scrollTop);
+  await more.focus();
+  const before = await scrollTop();
+  await more.tap();
+  assert.equal(await systems.count(), 80);
+  assert.ok(await more.evaluate((el) => el.matches(':focus')));
+  assert.equal(await scrollTop(), before);
+  await finder.getByRole('button', { name: 'Nearest' }).press('Enter');
+  assert.equal(await systems.count(), 32);
+  await finder.getByRole('button', { name: 'Matches' }).press('Enter');
+}
+
 async function checkStarFinder(page, button, activate) {
   async function checkComposingEscape(input, query) {
     await input.fill(query);
@@ -653,6 +689,7 @@ offlineTest(
     await activate('Back to Solar System');
     await activate('Exoplanets');
     const systemSearch = page.getByRole('searchbox', { name: 'Find a system' });
+    await checkSystemPaging(page, systemSearch);
     await systemSearch.fill('---');
     assert.equal(await page.locator('.exo-result').count(), 0);
     await systemSearch.press('Enter');
