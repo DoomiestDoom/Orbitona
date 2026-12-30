@@ -216,6 +216,12 @@ star or exoplanet and choose **Evolution** there. On the Sun, try **Peak
 radius**, compare Earth's orbit with Mercury's, then jump to **White dwarf**
 and look at Jupiter. Use the star selector to compare example tracks.
 
+- Select **Mercury → Orbit contact**. The crosshair marks where the Sun
+  reaches the nearest point of Mercury’s orbit, at a radius of 0.3117 AU.
+  Switch to **Venus** and tap **Orbit contact** again. The Sun now reaches
+  0.7795 AU and nearly fills the orbit. For a circular orbit the whole
+  ring lights up. This jump appears only when the model finds contact
+  before the orbital forecast ends.
 - Choose **Temperature** above the graph and tap **Peak radius**. In this
   model the Sun reaches 2,960 K at its largest size. Tap **Max** to jump
   ahead to its hottest point, 106,663 K, as a young white dwarf. The two

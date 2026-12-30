@@ -910,7 +910,7 @@ export default function App() {
                 <button
                   className="galaxy-link evolution-link"
                   data-step={6}
-                  data-guide="Follow the Sun and its planets through time. Choose Temperature above the graph. Compare Peak radius with Max to see when the Sun is largest and when it’s hottest."
+                  data-guide="Switch Earth to Mercury and tap Orbit contact to see where the growing Sun meets the orbit. Try Venus next. Choose Temperature above the graph and compare Peak radius with Max to find when the Sun is largest and when it’s hottest."
                   aria-label="Stellar evolution"
                   title="Stellar evolution"
                   onClick={() => showSun()}

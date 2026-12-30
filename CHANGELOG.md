@@ -1,5 +1,12 @@
 # Orbitona changelog
 
+## 2026-12-30
+
+- **Evolution → Mercury → Orbit contact** pauses where the growing Sun
+  first touches Mercury’s orbit in the model. Switch to **Venus** and
+  tap **Orbit contact** again. Compare the nearest and farthest points
+  to see how closely Venus’s orbit follows the Sun’s rim.
+
 ## 2026-12-29
 
 - **Save and load → Rewind history** now lets you save a past moment

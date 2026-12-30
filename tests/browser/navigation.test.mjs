@@ -307,6 +307,8 @@ offlineTest(
     assert.equal(await orbitChoice.inputValue(), 'Earth');
     const quantity = page.getByRole('combobox', { name: 'Graph quantity' });
     const age = page.getByRole('slider', { name: 'Stellar age' });
+    const contact = page.getByRole('button', { name: /^Orbit contact for / });
+    assert.equal(await contact.count(), 0); // Earth never intersects the model Sun.
     assert.equal(await quantity.inputValue(), 'luminosity');
     await activate('Peak radius');
     await page.getByText(/Earth’s fate depends/).waitFor();
@@ -322,6 +324,37 @@ offlineTest(
     assert.equal(await orbitChoice.inputValue(), 'Mercury');
     await page.getByRole('button', { name: /^Minimum temperature/ }).press('Enter');
     assert.equal(await age.inputValue(), '1');
+    // Jump back from a white dwarf to the first contact, then forward
+    // to the next planet's contact without losing the graph selection.
+    await contact.tap();
+    assert.equal(await contact.getAttribute('aria-current'), 'true');
+    assert.match(await age.getAttribute('aria-valuetext'), /11\.54 billion years, Red giant, Temperature/);
+    const distances = page.locator('.ev-readout dd');
+    assert.deepEqual(await distances.allTextContents(), ['0.3117 AU', '0.3117 AU', '0.473 AU', '0.2056']);
+    // The expanded orbit touches the stellar disk. Neither the dashed
+    // reference ellipse nor a planet at an arbitrary phase belongs here.
+    const diagramAtContact = page.locator('.ev-orbit');
+    assert.equal(await diagramAtContact.locator('circle[cx], [stroke-dasharray]').count(), 0);
+    const gap = await diagramAtContact.evaluate((plot) => {
+      const path = plot.querySelector('ellipse');
+      const disk = plot.querySelector('circle[fill="url(#ev-surface)"]');
+      return path.cx.baseVal.value + path.rx.baseVal.value - disk.r.baseVal.value;
+    });
+    assert.ok(Math.abs(gap) < 0.0001);
+    const mercuryPosition = Number(await age.inputValue());
+    await orbitChoice.selectOption('Venus');
+    assert.equal(await contact.getAttribute('aria-current'), null);
+    await activate('Play evolution');
+    await contact.press('Enter');
+    await button('Play evolution').waitFor();
+    assert.ok(await contact.evaluate((el) => el.matches(':focus')));
+    assert.match(await age.getAttribute('aria-valuetext'), /11\.67 billion years, Thermal pulses, Temperature/);
+    const venusPosition = Number(await age.inputValue());
+    assert.ok(mercuryPosition < venusPosition && venusPosition < Number(peakPosition));
+    assert.deepEqual(await distances.allTextContents(), ['0.7795 AU', '0.7795 AU', '0.7901 AU', '0.006781']);
+    await age.press('ArrowRight');
+    await page.getByText('Engulfed in model').waitFor();
+    await orbitChoice.selectOption('Mercury');
     const graph = await page.locator('.ev-track svg').boundingBox();
     await page.touchscreen.tap(graph.x + graph.width / 4, graph.y + graph.height - 4);
     assert.ok(Math.abs(Number(await age.inputValue()) - 0.25) < 0.01);

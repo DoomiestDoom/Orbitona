@@ -1,6 +1,6 @@
 import { memo, useState, useMemo, useRef, useLayoutEffect, useEffect, type ReactNode } from 'react';
 import {
-  ArrowDownToLine, ArrowLeft, ArrowUpToLine, ChevronDown, Info, Pause, Play, Search, SkipBack, SkipForward, X,
+  ArrowDownToLine, ArrowLeft, ArrowUpToLine, ChevronDown, Crosshair, Info, Pause, Play, Search, SkipBack, SkipForward, X,
 } from 'lucide-react';
 import {
   evolutionFor,
@@ -91,23 +91,27 @@ function PlanetView({
   sample,
   planet,
   choose,
+  jump,
   angle,
 }: {
   model: Evolution;
   sample: StellarSample;
   planet: EvolvingOrbit;
   choose: (p: EvolvingOrbit) => void;
+  jump: (age: number) => void;
   angle: number;
 }) {
   const orbit = orbitAt(planet, model.reference, sample);
   const before = sample.stage === 'Pre-main sequence' && sample.age < Math.min(0.01, model.reference.age);
-  const engulfed = sample.age >= planet.engulfed && planet.engulfed < planet.limit;
+  const hasContact = planet.engulfed < planet.limit;
+  const engulfed = hasContact && sample.age >= planet.engulfed;
+  const atContact = hasContact && sample.age === planet.engulfed;
   const invalid = sample.age >= planet.limit && !engulfed;
   const live = !before && !engulfed && !invalid;
   const radius = sample.radius * solarAU;
   const base = planet.axis * (1 + planet.ecc);
   const extent = orbit.unbound ? orbit.distance : orbit.apo;
-  const scale = 106 / Math.max(base * 1.28, live ? extent : base, radius);
+  const scale = 106 / Math.max(base * 1.28, live || atContact ? extent : base, radius);
   const a = (orbit.axis ?? 0) * scale,
     b = orbit.unbound ? 0 : a * Math.sqrt(1 - orbit.ecc ** 2);
   const u = orbit.unbound ? 0 : eccentricAnomaly(angle, orbit.ecc);
@@ -117,7 +121,14 @@ function PlanetView({
   const today = !orbit.unbound && Math.abs(orbit.axis / planet.axis - 1) < 0.004;
   let status;
   if (before) status = 'Planet formation is not modeled.';
-  else if (engulfed) status = 'Orbit reached the star at ' + time(planet.engulfed) + '.';
+  else if (atContact) {
+    if (orbit.unbound) status = 'The star reaches the escaping planet.';
+    else if (orbit.ecc === 0)
+      status = planet.assumedCircular
+        ? 'The star fills the assumed circular orbit.'
+        : 'The star fills the circular orbit.';
+    else status = 'The star reaches the nearest point of the orbit.';
+  } else if (engulfed) status = 'Orbit reached the star at ' + time(planet.engulfed) + '.';
   else if (invalid) status = 'Possible mass transfer between stars.';
   else if (orbit.unbound) status = 'Unbound after rapid mass loss.';
   else if (orbit.integrated) status = 'Rapid wind · Bound · Eccentricity ' + number(orbit.ecc);
@@ -171,11 +182,11 @@ function PlanetView({
           {!planet.companion && (
             <>
               <circle r={Math.min(120, Math.max(20, radius * scale * 1.5))} fill="url(#ev-light)" />
-              <circle r={Math.max(2.6, radius * scale)} fill="url(#ev-surface)" />
+              <circle r={atContact ? radius * scale : Math.max(2.6, radius * scale)} fill="url(#ev-surface)" />
             </>
           )}
           {planet.companion && <path d="M-4 0H4M0 -4V4" stroke={color} />}
-          {!before && !invalid && (!today || engulfed) && (
+          {!before && !invalid && !atContact && (!today || engulfed) && (
             <ellipse
               cx={-refAxis * planet.ecc}
               rx={refAxis}
@@ -187,11 +198,27 @@ function PlanetView({
               fill="none"
             />
           )}
+          {(live || atContact) && !orbit.unbound && (
+            <ellipse
+              cx={-a * orbit.ecc}
+              rx={a}
+              ry={b}
+              fill="none"
+              stroke="#9adbf9"
+              strokeWidth={atContact && orbit.ecc === 0 ? 3 : 1.05}
+            />
+          )}
+          {atContact && orbit.ecc > 0 && (
+            // The preview clock doesn't predict the planet's phase. Mark
+            // the point of tangency instead of placing a planet there.
+            <g transform={`translate(${orbit.unbound ? x : orbit.peri * scale} ${orbit.unbound ? y : 0})`}>
+              <circle r="7" fill="none" stroke="#171421" strokeWidth="4" />
+              <circle r="7" fill="none" stroke="#ffcf95" strokeWidth="2" />
+              <path d="M-12 0H-4M4 0H12M0 -12V-4M0 4V12" stroke="#fff" strokeWidth="1.5" />
+            </g>
+          )}
           {live && (
             <>
-              {!orbit.unbound && (
-                <ellipse cx={-a * orbit.ecc} rx={a} ry={b} fill="none" stroke="#9adbf9" strokeWidth="1.05" />
-              )}
               <circle cx={x} cy={y} r="7" fill="#84d8ff" opacity=".19" />
               <circle cx={x} cy={y} r="3.4" stroke="#9adbf9" strokeWidth=".7" fill="#dcf4ff" />
             </>
@@ -213,7 +240,20 @@ function PlanetView({
           </select>
           <ChevronDown />
         </label>
-        {live ? (
+        {atContact ? (
+          <dl>
+            <Metric name="Stellar radius">{number(radius)} AU</Metric>
+            {orbit.unbound ? (
+              <Metric name="Separation">{number(orbit.distance)} AU</Metric>
+            ) : (
+              <>
+                <Metric name="Nearest point">{number(orbit.peri)} AU</Metric>
+                <Metric name="Farthest point">{number(orbit.apo)} AU</Metric>
+              </>
+            )}
+            <Metric name="Eccentricity">{number(orbit.ecc)}</Metric>
+          </dl>
+        ) : live ? (
           <dl>
             {orbit.unbound ? (
               <>
@@ -240,7 +280,21 @@ function PlanetView({
         ) : (
           <strong>{before ? 'Early disk' : engulfed ? 'Engulfed in model' : 'Forecast ends'}</strong>
         )}
-        <p>{status}</p>
+        <div className="ev-caption">
+          <p id="ev-orbit-status">{status}</p>
+          {hasContact && (
+            <button
+              className="ev-contact"
+              title={'Jump to contact at age ' + time(planet.engulfed)}
+              aria-label={'Orbit contact for ' + planet.name + ' at age ' + time(planet.engulfed)}
+              aria-current={atContact ? 'true' : undefined}
+              aria-describedby={atContact ? 'ev-orbit-status' : undefined}
+              onClick={() => jump(planet.engulfed)}
+            >
+              <Crosshair aria-hidden="true" /> Orbit contact
+            </button>
+          )}
+        </div>
       </div>
     </section>
   );
@@ -333,7 +387,10 @@ function ModelNotes({ model, close }: { model: Evolution; close: () => void }) {
           does not predict surface conditions.
         </p>
         <p>
-          Engulfment means the stellar surface reaches the orbit’s nearest point. Tides, drag, planet
+          Orbit contact pauses when the model first shows the stellar surface reaching the orbit’s nearest
+          point. The crosshair marks where they touch. For a circular orbit, the whole ring touches at
+          once. The planet’s position at that age is unknown.
+          The orbit stays engulfed even if the star shrinks. Tides, drag, planet
           formation, migration and gravitational scattering are omitted. In particular, Earth’s survival is
           uncertain.
         </p>
@@ -728,7 +785,7 @@ function EvolutionPlayback({
           </div>
         </section>
         {planet ? (
-          <PlanetView angle={angle} sample={sample} model={model} planet={planet} choose={choose} />
+          <PlanetView angle={angle} sample={sample} model={model} planet={planet} choose={choose} jump={jump} />
         ) : (
           <div className="ev-no-planets">
             {target.system?.host.planets.length
