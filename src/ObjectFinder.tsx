@@ -128,6 +128,7 @@ export function SearchDialog<T>({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const focusAfterMore = useRef(false);
   const [selected, setSelected] = useState(0);
   const [limit, setLimit] = useState(pageSize);
   const active = Math.min(selected, results.length - 1);
@@ -152,6 +153,10 @@ export function SearchDialog<T>({
   }, []);
 
   useLayoutEffect(() => {
+    if (focusAfterMore.current) {
+      focusAfterMore.current = false;
+      input.current?.focus({ preventScroll: true });
+    }
     document.getElementById('object-option-' + active)?.scrollIntoView({ block: 'nearest' });
   }, [active, query, category]);
 
@@ -236,7 +241,17 @@ export function SearchDialog<T>({
             ))}
           </div>
           {results.length > limit && (
-            <button className="object-more" onClick={() => setLimit(limit + pageSize)}>
+            <button
+              className="object-more"
+              onClick={(e) => {
+                setLimit(limit + pageSize);
+                // Resume keyboard navigation at the first new result. Leave direct taps alone.
+                if (e.detail === 0) {
+                  setSelected(limit);
+                  focusAfterMore.current = true;
+                }
+              }}
+            >
               Show more · {count(results.length - limit)} left
             </button>
           )}
