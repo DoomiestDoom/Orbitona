@@ -5,6 +5,7 @@ import { ONE_YEAR } from './engine/calendar';
 import { periodOrders, type PeriodOrder } from './engine/catalog';
 import { isPlutoDate } from './engine/pluto';
 import { OrbitOrderSelect, period } from './OrbitOrderSelect';
+import { pageSize, useCatalogPaging } from './useCatalogPaging';
 import {
   companionList,
   companionPlayback,
@@ -146,7 +147,7 @@ function CompanionInfo({ row }: { row: CompanionEntry }) {
 // list and return position on the parent panel for both kinds of detail.
 export function useTnoIndex() {
   const [query, search] = useState('');
-  const [limit, more] = useState(30);
+  const [limit, more] = useState(pageSize);
   const [filter, setFilter] = useState('Confirmed');
   const [order, sort] = useState<PeriodOrder>('Catalog order');
   const previous = useRef<{ key: string; scroll: number } | null>(null);
@@ -169,6 +170,7 @@ export function TnoIndex({
   show: (entry?: CompanionEntry) => void;
 }) {
   const { query, search, limit, more, filter, setFilter, order, sort, previous } = index;
+  const { firstNew, showMore } = useCatalogPaging(limit, more);
   const head = useRef<HTMLButtonElement>(null);
   const plotted = filter === 'Orbits';
   const matches = useMemo(() => {
@@ -231,7 +233,7 @@ export function TnoIndex({
             aria-pressed={filter === f}
             onClick={() => {
               setFilter(f);
-              more(30);
+              more(pageSize);
             }}
           >
             {f}
@@ -247,7 +249,7 @@ export function TnoIndex({
           value={query}
           onChange={(e) => {
             search(e.target.value);
-            more(30);
+            more(pageSize);
           }}
         />
       </label>
@@ -255,7 +257,7 @@ export function TnoIndex({
         {plotted && (
           <OrbitOrderSelect orders={periodOrders} order={order} change={(next) => {
             sort(next);
-            more(30);
+            more(pageSize);
           }} />
         )}
         <div>
@@ -266,8 +268,9 @@ export function TnoIndex({
         </div>
         {!plotted && <span>{filter === 'All' ? 'Including candidates' : 'Confirmed'}</span>}
       </div>
-      {matches.slice(0, limit).map((row) => (
+      {matches.slice(0, limit).map((row, i) => (
         <button
+          ref={i === limit - pageSize ? firstNew : undefined}
           className="choice"
           key={companionKey(row)}
           data-companion={companionKey(row)}
@@ -299,7 +302,7 @@ export function TnoIndex({
         </button>
       ))}
       {limit < matches.length && (
-        <button className="secondary" onClick={() => more(limit + 30)}>
+        <button className="secondary" onClick={showMore}>
           Show more
         </button>
       )}

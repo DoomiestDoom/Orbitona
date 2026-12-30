@@ -55,6 +55,30 @@ offlineTest(
     const jupiterPage = await page.locator('.catalog .catalog-name').allTextContents();
     await checkOrbits('JUPITER-moons', jupiterPage);
     assert.equal(await page.locator('.catalog [role="status"]').textContent(), '115 results');
+    const moons = page.locator('[data-orbit]');
+    const checkFocusedMoon = async (index) => {
+      assert.ok(await moons.nth(index).evaluate((row) => {
+        const box = row.getBoundingClientRect();
+        const panel = row.closest('.panel-content').getBoundingClientRect();
+        return row.matches(':focus') && box.top >= panel.top - 1 && box.bottom <= panel.bottom + 1;
+      }), `Expected visible focus on moon ${index + 1}`);
+    };
+    const more = button('Show more');
+    await more.press('Enter');
+    assert.equal(await moons.count(), 60);
+    await checkFocusedMoon(30);
+    await page.keyboard.press('Tab');
+    await checkFocusedMoon(31);
+    await page.keyboard.press('Enter');
+    await activate('Jupiter moons');
+    await checkFocusedMoon(31);
+    await more.tap();
+    assert.equal(await moons.count(), 90);
+    assert.equal(await page.locator('[data-orbit]:focus').count(), 0);
+    await more.press('Space');
+    assert.equal(await moons.count(), 115);
+    assert.equal(await more.count(), 0);
+    await checkFocusedMoon(90);
     await checkOrbits('Mars moons', []);
     await checkOrbits('Jup moons', []);
     await checkOrbits('MPC 52', []);

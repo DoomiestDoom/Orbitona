@@ -6,6 +6,7 @@ import {
 import { CenterPanel } from './CenterPanel';
 import { OrbitOrderSelect, period } from './OrbitOrderSelect';
 import { SunPassages } from './SunPassages';
+import { pageSize, useCatalogPaging } from './useCatalogPaging';
 import { hasMajorOrbit } from './engine/majorMoons';
 import { Panel } from './controls';
 import {
@@ -53,7 +54,6 @@ interface CatalogProps {
 
 const groups = [4, 5, 6, 7, 8] as const;
 const belts = ['main', 'kuiper'] as const;
-const pageSize = 30;
 const number = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 5 });
 const count = new Intl.NumberFormat('en-US');
 
@@ -135,6 +135,7 @@ function CatalogGroupView({
   const [order, setOrder] = useState<OrbitOrder>('Catalog order');
   const shapes = order === 'Most eccentric' || order === 'Most circular';
   const [limit, setLimit] = useState(pageSize);
+  const { firstNew, showMore } = useCatalogPaging(limit, setLimit);
   const back = useRef<HTMLButtonElement>(null);
   const previous = useRef<{ name: string; scroll: number } | null>(null);
   const entries = catalogEllipses(group, days);
@@ -333,8 +334,9 @@ function CatalogGroupView({
       {shapes && matches.length > 0 && (
         <p className="catalog-shape-key">A circle has <i>e</i> = 0. The dot marks {host}.</p>
       )}
-      {matches.slice(0, limit).map((item) => (
+      {matches.slice(0, limit).map((item, i) => (
         <button
+          ref={i === limit - pageSize ? firstNew : undefined}
           className="choice"
           key={item.name}
           data-orbit={item.name}
@@ -363,7 +365,7 @@ function CatalogGroupView({
       ))}
       {!matches.length && <p className="note">Try part of a name or designation.</p>}
       {limit < matches.length && (
-        <button className="secondary" onClick={() => setLimit(limit + pageSize)}>
+        <button className="secondary" onClick={showMore}>
           Show more
         </button>
       )}

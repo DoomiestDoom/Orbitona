@@ -192,6 +192,15 @@ offlineTest(
     assert.match(await rows.first().textContent(), /Hiisi.*45\.763 h/);
     await activate('Show more');
     assert.equal(await rows.count(), 59);
+    assert.equal(await button('Show more').count(), 0);
+    const checkFocusedRow = async (target) => {
+      assert.ok(await target.evaluate((row) => {
+        const box = row.getBoundingClientRect();
+        const panel = row.closest('.panel-content').getBoundingClientRect();
+        return row.matches(':focus') && box.top >= panel.top - 1 && box.bottom <= panel.bottom + 1;
+      }));
+    };
+    await checkFocusedRow(rows.nth(30));
     assert.match(await rows.last().textContent(), /2001 QW322.*18\.043 yr/);
     await rows.last().press('Enter');
     await button('Play orbit · 1 yr/s').waitFor();
@@ -205,11 +214,7 @@ offlineTest(
     assert.equal(await button('Playback speed').textContent(), '1 yr/s');
     await activate('TNO moons');
     await page.locator('[data-companion="2001 QW322/Companion"]:focus').waitFor();
-    assert.ok(await rows.last().evaluate((row) => {
-      const box = row.getBoundingClientRect();
-      const panel = row.closest('.panel-content').getBoundingClientRect();
-      return box.top >= panel.top - 1 && box.bottom <= panel.bottom + 1;
-    }));
+    await checkFocusedRow(rows.last());
     assert.equal(await sort.inputValue(), 'Shortest period');
     assert.equal(await rows.count(), 59);
     await sort.selectOption('Longest period');
