@@ -66,6 +66,23 @@ async function checkDiscoveries(page, button) {
   assert.equal(await tiles.first().locator('strong').textContent(), stops[galleryPageSize].title);
   await button('Previous page').tap();
   assert.equal(await tiles.first().locator('strong').textContent(), first);
+  assert.ok(await tiles.first().evaluate((tile) => !tile.matches(':focus')));
+
+  // Keep paging until the pressed button becomes disabled, then resume in the grid.
+  await button('Next page').press('Enter');
+  assert.ok(await button('Next page').evaluate((el) => el.matches(':focus')));
+  await button('Previous page').press('Enter');
+  assert.ok(await button('Previous page').isDisabled());
+  assert.ok(await tiles.first().evaluate((tile) => tile.matches(':focus')));
+  const search = gallery.getByRole('searchbox', { name: 'Search flybys' });
+  await search.fill('Uranus');
+  await button('Next page').press('Enter');
+  assert.ok(await button('Next page').isDisabled());
+  assert.ok(await tiles.first().evaluate((tile) => tile.matches(':focus')));
+  await page.keyboard.press('ArrowRight');
+  assert.ok(await tiles.nth(1).evaluate((tile) => tile.matches(':focus')));
+  await search.fill('');
+
   await button('Beyond').press('Enter');
   const beyond = stops.filter((d) => d.system !== 'Solar System');
   assert.equal(await gallery.getByRole('status').textContent(), beyond.length.toLocaleString() + ' flybys');
@@ -77,7 +94,6 @@ async function checkDiscoveries(page, button) {
   await button('Flyby gallery').press('Enter');
   assert.ok(await tiles.last().evaluate((tile) => tile.matches('[aria-current=true]:focus')));
   assert.equal(await button('Beyond').getAttribute('aria-pressed'), 'true');
-  const search = gallery.getByRole('searchbox', { name: 'Search flybys' });
   await search.fill('TRAPPIST-1');
   for (const key of ['ArrowDown', 'Enter', 'Escape']) {
     const allowed = await search.evaluate((input, key) =>

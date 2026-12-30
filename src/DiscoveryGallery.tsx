@@ -82,7 +82,7 @@ export function DiscoveryGallery({ scene, stops, current, favorites, initial, vi
   const grid = useRef<HTMLDivElement>(null);
   const removed = useRef<number | null>(null);
   const showAll = useRef<HTMLButtonElement>(null);
-  const focusCurrent = useRef(true);
+  const focusTarget = useRef<'current' | 'first' | null>('current');
   const results = useGalleryResults(stops, { filter, query }, favorites.ids);
   const [page, setPage] = useState(() => Math.floor(Math.max(0, results.indexOf(current)) / galleryPageSize));
   const pages = Math.ceil(results.length / galleryPageSize);
@@ -93,11 +93,18 @@ export function DiscoveryGallery({ scene, stops, current, favorites, initial, vi
   const selected = tiles.includes(active) ? active : tiles[0];
   useFlybyPreviews(scene, grid, tiles);
 
+  const turnPage = (next: number, detail: number) => {
+    // When the pressed arrow becomes disabled, keep keyboard navigation in the grid.
+    if (detail === 0 && (next === 0 || next === pages - 1)) focusTarget.current = 'first';
+    setPage(next);
+  };
+
   useLayoutEffect(() => {
     grid.current!.scrollTop = 0;
-    if (focusCurrent.current) {
-      grid.current?.querySelector<HTMLButtonElement>('[aria-current=true]')?.focus();
-      focusCurrent.current = false;
+    if (focusTarget.current) {
+      const selector = focusTarget.current === 'current' ? '[aria-current=true]' : '.flyby-open';
+      grid.current?.querySelector<HTMLButtonElement>(selector)?.focus();
+      focusTarget.current = null;
     }
   }, [filter, query, pageIndex]);
   useLayoutEffect(() => {
@@ -162,14 +169,14 @@ export function DiscoveryGallery({ scene, stops, current, favorites, initial, vi
           <nav aria-label="Gallery pages">
             <button
               className="icon" aria-label="Previous page" disabled={!pageIndex}
-              onClick={() => setPage(pageIndex - 1)}
+              onClick={(event) => turnPage(pageIndex - 1, event.detail)}
             >
               <ChevronLeft />
             </button>
             <span aria-live="polite">{pageIndex + 1} / {pages.toLocaleString()}</span>
             <button
               className="icon" aria-label="Next page" disabled={pageIndex + 1 >= pages}
-              onClick={() => setPage(pageIndex + 1)}
+              onClick={(event) => turnPage(pageIndex + 1, event.detail)}
             >
               <ChevronRight />
             </button>
@@ -241,7 +248,7 @@ export function DiscoveryGallery({ scene, stops, current, favorites, initial, vi
             <h2>No favorites yet</h2>
             <p>Tap the heart on a flyby to keep it here on this device.</p>
             <button className="secondary" ref={showAll} onClick={() => {
-              focusCurrent.current = true;
+              focusTarget.current = 'current';
               setActive(current);
               setPage(Math.floor(stops.indexOf(current) / galleryPageSize));
               setFilter('All');
