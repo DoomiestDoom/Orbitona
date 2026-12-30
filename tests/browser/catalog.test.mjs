@@ -99,6 +99,7 @@ offlineTest(
     await checkOrbits('Jupiter moons', []);
     await checkOrbits('Charon', ['Pluto']);
     await checkOrbits('Eris · Dysnomia', ['Eris']);
+    await checkOrbits('2003 UB313 Dysnomia', ['Eris']);
     await checkOrbits('Pluto & Charon', ['Pluto']);
     await checkOrbits('2001 QW322', ['2001 QW322']);
     await beltQuery.fill('2003 VB12');

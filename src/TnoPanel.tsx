@@ -71,7 +71,8 @@ export function searchMoon(host: string, member: Member, term: string) {
   const row = member.record;
   return [host, member.name, row?.designation, row?.number, ...(row?.aliases ?? [])].some(
     (s) => s && searchKey(s).includes(term),
-  ) || matchesMoonNames(host, member.name, term);
+  ) || matchesMoonNames(host, member.name, term) ||
+    (!!row?.designation && row.designation !== host && matchesMoonNames(row.designation, member.name, term));
 }
 
 type Select = (focus: CatalogFocus | null) => void;
