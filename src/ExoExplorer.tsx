@@ -212,8 +212,9 @@ export function SystemFinder({
               setPage(firstPage);
             }}
             onKeyDown={(e) => {
-              // Let the IME handle Enter and keep Escape from closing the finder.
               if (e.nativeEvent.isComposing) {
+                // Keep Escape from clearing the search field or closing the finder.
+                if (e.key === 'Escape') e.preventDefault();
                 e.stopPropagation();
                 return;
               }

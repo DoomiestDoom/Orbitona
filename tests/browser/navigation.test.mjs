@@ -87,24 +87,24 @@ async function checkSystemPaging(page, search) {
   await finder.getByRole('button', { name: 'Matches' }).press('Enter');
 }
 
-async function checkStarFinder(page, button, activate) {
-  async function checkComposingEscape(input, query) {
-    await input.fill(query);
-    const ime = await page.context().newCDPSession(page);
-    try {
-      await ime.send('Input.imeSetComposition', { text: 'ほし', selectionStart: 2, selectionEnd: 2 });
-      assert.equal(await input.inputValue(), query + 'ほし');
-      await page.keyboard.press('Escape');
-      assert.ok(await input.isVisible());
-      assert.ok(await input.evaluate((el) => el.matches(':focus')));
-      assert.equal(await input.inputValue(), query + 'ほし');
-      await ime.send('Input.imeSetComposition', { text: '', selectionStart: 0, selectionEnd: 0 });
-    } finally {
-      await ime.detach();
-    }
-    assert.equal(await input.inputValue(), query);
+async function checkComposingEscape(page, input, query) {
+  await input.fill(query);
+  const ime = await page.context().newCDPSession(page);
+  try {
+    await ime.send('Input.imeSetComposition', { text: 'ほし', selectionStart: 2, selectionEnd: 2 });
+    assert.equal(await input.inputValue(), query + 'ほし');
+    await page.keyboard.press('Escape');
+    assert.ok(await input.isVisible());
+    assert.ok(await input.evaluate((el) => el.matches(':focus')));
+    assert.equal(await input.inputValue(), query + 'ほし');
+    await ime.send('Input.imeSetComposition', { text: '', selectionStart: 0, selectionEnd: 0 });
+  } finally {
+    await ime.detach();
   }
+  assert.equal(await input.inputValue(), query);
+}
 
+async function checkStarFinder(page, button, activate) {
   await activate('Find a star');
   const finder = page.getByRole('dialog', { name: 'Find a star' });
   const search = finder.getByRole('searchbox', { name: 'Search stars' });
@@ -141,7 +141,7 @@ async function checkStarFinder(page, button, activate) {
   await search.fill('Beta Phoenicis');
   assert.match(await first.textContent(), /Dist\. unknown/);
   await activate('Best match');
-  await checkComposingEscape(search, 'HIP 91262');
+  await checkComposingEscape(page, search, 'HIP 91262');
   await search.press('Enter');
   await finder.waitFor({ state: 'detached' });
   assert.ok(await button('Find a star').evaluate((el) => el === document.activeElement));
@@ -170,7 +170,7 @@ async function checkStarFinder(page, button, activate) {
   assert.deepEqual(await readings.allTextContents(), ['27.1 ly', '25 ly', '8.83°', '≈4.52 ly']);
   await activate('Swap');
   await activate('Change comparison star');
-  await checkComposingEscape(compare.getByRole('searchbox'), 'Beta Phoenicis');
+  await checkComposingEscape(page, compare.getByRole('searchbox'), 'Beta Phoenicis');
   await compare.getByRole('searchbox').press('Enter');
   await compare.waitFor({ state: 'detached' });
   assert.equal(await button('Our sky').getAttribute('aria-pressed'), 'true');
@@ -714,14 +714,14 @@ offlineTest(
     await systemSearch.press('Enter');
     assert.ok(await systemSearch.isVisible());
     for (const target of ['55 Cnc B', '55 Cnc b']) {
-      await systemSearch.fill(target);
+      await checkComposingEscape(page, systemSearch, target);
       await page.locator('.exo-result').first().and(button('Travel to ' + target)).waitFor();
       for (const key of ['Escape', 'Enter']) {
         const allowed = await systemSearch.evaluate((input, key) =>
           input.dispatchEvent(new KeyboardEvent('keydown', {
             key, isComposing: true, bubbles: true, cancelable: true,
           })), key);
-        assert.ok(allowed);
+        assert.equal(allowed, key === 'Enter');
         assert.ok(await systemSearch.isVisible());
         assert.equal(await systemSearch.inputValue(), target);
       }
