@@ -51,6 +51,46 @@ async function checkPortrait(page, button) {
   await button('Reset view').tap();
 }
 
+async function checkSystemViewport(page, search) {
+  const finder = page.getByRole('dialog', { name: 'Explore planetary systems' });
+  const height = () => finder.evaluate((dialog) => dialog.clientHeight);
+  const original = await height();
+  const fits = () => finder.evaluate((dialog) => {
+    const bounds = (selector) => dialog.querySelector(selector).getBoundingClientRect();
+    const panel = bounds('.exo-finder');
+    const input = bounds('input');
+    const list = bounds('.star-results');
+    const row = bounds('.exo-result');
+    return panel.top >= -1 && panel.bottom <= visualViewport.height + 1 &&
+      input.top >= panel.top - 1 && input.bottom <= panel.bottom + 1 &&
+      list.top >= panel.top - 1 && list.bottom <= panel.bottom + 1 &&
+      row.height > 0 && row.top >= list.top - 1 && row.bottom <= list.bottom + 1;
+  });
+
+  // A phone keyboard can shrink only the visual viewport, leaving 100dvh unchanged.
+  try {
+    await page.evaluate(() => {
+      Object.defineProperty(visualViewport, 'height', { configurable: true, value: 320 });
+      visualViewport.dispatchEvent(new Event('resize'));
+    });
+    assert.ok(await finder.locator('.exo-result').count() > 1);
+    assert.ok(await fits(), 'The first destination should fit above the keyboard');
+    assert.equal(await height(), 320);
+    await search.fill('TRAPPIST-1');
+    assert.equal(await finder.locator('.exo-result').count(), 1);
+    assert.ok(await search.evaluate((el) => el.matches(':focus')));
+    assert.ok(await fits(), 'The input and single match should stay above the keyboard');
+  } finally {
+    await page.evaluate(() => {
+      delete visualViewport.height;
+      visualViewport.dispatchEvent(new Event('resize'));
+    });
+  }
+  assert.equal(await height(), original);
+  assert.equal(await search.inputValue(), 'TRAPPIST-1');
+  await search.fill('');
+}
+
 async function checkSystemPaging(page, search) {
   const finder = page.getByRole('dialog', { name: 'Explore planetary systems' });
   const systems = finder.locator('.exo-result');
@@ -713,6 +753,7 @@ offlineTest(
     await activate('Back to Solar System');
     await activate('Exoplanets');
     const systemSearch = page.getByRole('searchbox', { name: 'Find a system' });
+    await checkSystemViewport(page, systemSearch);
     await checkSystemPaging(page, systemSearch);
     await systemSearch.fill('---');
     assert.equal(await page.locator('.exo-result').count(), 0);

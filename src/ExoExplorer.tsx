@@ -186,9 +186,17 @@ export function SystemFinder({
   const backdrop = useFinderBackdrop(close);
   useLayoutEffect(() => {
     const el = dialog.current!;
+    const viewport = window.visualViewport;
+    const target = viewport ?? window;
+    const resize = () => el.style.setProperty('--finder-height', (viewport?.height ?? innerHeight) + 'px');
+    resize();
+    target.addEventListener('resize', resize);
     el.showModal();
     input.current!.focus();
-    return () => el.close();
+    return () => {
+      target.removeEventListener('resize', resize);
+      el.close();
+    };
   }, []);
 
   return (

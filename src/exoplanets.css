@@ -54,7 +54,12 @@
 }
 .mw-ui .exo-finder {
   width: min(472px, calc(100vw - 24px));
+  max-height: calc(var(--finder-height) - var(--top) - var(--bottom));
+  overflow-y: auto;
   gap: 11px;
+}
+.exo-finder .star-results {
+  min-height: 61px;
 }
 .exo-finder .exo-sub {
   margin-top: -14px;
@@ -436,17 +441,6 @@
   .exo-title .exo-warning {
     margin-top: 3px;
   }
-  .mw-ui .exo-finder {
-    gap: 5px;
-    padding: 5px 12px;
-  }
-  .exo-finder .exo-sub,
-  .exo-finder > small {
-    display: none;
-  }
-  .exo-finder label {
-    padding: 6px;
-  }
   .star-info .star-trips button {
     font-size: 10px;
     padding: 0 4px;
@@ -460,6 +454,19 @@
   }
   .exo-ui .exo-clock .mw-play {
     min-width: 87px;
+  }
+}
+@container (max-height: 519px) {
+  .mw-ui .exo-finder {
+    gap: 5px;
+    padding: 5px 12px;
+  }
+  .exo-finder .exo-sub,
+  .exo-finder > small {
+    display: none;
+  }
+  .exo-finder label {
+    padding: 6px;
   }
 }
 @media (max-width: 790px) {
