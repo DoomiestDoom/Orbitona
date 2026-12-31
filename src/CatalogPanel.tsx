@@ -15,6 +15,7 @@ import {
   CompanionLinks,
   matchesBeltAlias,
   matchesMoonNames,
+  preserveCatalogQuery,
   searchKey,
   searchMoon,
   SystemPanel,
@@ -313,6 +314,7 @@ function CatalogGroupView({
           value={query}
           placeholder={moons ? 'Search moons' : 'Search names or designations'}
           aria-label={'Search ' + title}
+          onKeyDown={preserveCatalogQuery}
           onChange={(event) => {
             setQuery(event.target.value);
             setLimit(pageSize);

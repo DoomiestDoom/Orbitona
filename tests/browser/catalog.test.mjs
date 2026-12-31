@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { offlineTest } from './offline.mjs';
+import { checkComposingEscape, offlineTest } from './offline.mjs';
 
 offlineTest(
   'offline moon and belt searches and Kuiper belt sorting',
@@ -10,16 +10,6 @@ offlineTest(
     await page.getByText('01 Jan 2026', { exact: true }).waitFor();
     await activate('Moons & belts');
     const beltQuery = page.getByRole('searchbox');
-    const checkComposingEscape = async (query) => {
-      const allowed = await beltQuery.evaluate((el) =>
-        el.dispatchEvent(new KeyboardEvent('keydown', {
-          key: 'Escape', isComposing: true, bubbles: true, cancelable: true,
-        })));
-      assert.ok(allowed);
-      assert.ok(await beltQuery.isVisible());
-      assert.ok(await beltQuery.evaluate((el) => el.matches(':focus')));
-      assert.equal(await beltQuery.inputValue(), query);
-    };
     const checkOrbits = async (query, expected) => {
       await beltQuery.fill(query);
       assert.deepEqual(await page.locator('.catalog .catalog-name').allTextContents(), expected, query);
@@ -36,7 +26,7 @@ offlineTest(
     await checkOrbits('Jupiter moons', []);
     await checkOrbits('Jupiter Europa', []);
     await checkOrbits('MPC 52', ['Europa']);
-    await checkComposingEscape('MPC 52');
+    await checkComposingEscape(page, beltQuery, 'MPC 52');
     await checkOrbits('MPC 520', ['Franziska']);
     await checkOrbits('No. 52', ['Europa']);
     await checkOrbits('  nO.５２０  ', ['Franziska']);
@@ -89,12 +79,11 @@ offlineTest(
     await checkOrbits('Mars Europa', []);
     await checkOrbits('Jupiter Eur', []);
     await checkOrbits('Europa', ['Europa']);
-    await checkComposingEscape('Europa');
+    await checkComposingEscape(page, beltQuery, 'Europa');
     await activate('Back');
     await page.locator('.catalog .choice').filter({ hasText: 'TNO moons' }).press('Enter');
     await checkBlankAndPunctuation();
-    await beltQuery.fill('MK2');
-    await checkComposingEscape('MK2');
+    await checkComposingEscape(page, beltQuery, 'MK2');
     await page.locator('.catalog .choice').filter({ hasText: 'Makemake' }).press('Enter');
     await page.getByText(/No complete orbital solution/).waitFor();
     await activate('TNO moons');

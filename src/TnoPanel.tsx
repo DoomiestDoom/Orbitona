@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { ArrowLeft, ChevronRight, Focus, Orbit, Pause, Play, Search } from 'lucide-react';
 import beltAliases from './engine/beltAliases.json' with { type: 'json' };
 import { ONE_YEAR } from './engine/calendar';
@@ -38,6 +38,11 @@ export function searchKey(value: string) {
     .normalize('NFKD')
     .toLowerCase()
     .replace(/[\p{M}\sʻʼ’'()/-]/gu, '');
+}
+
+export function preserveCatalogQuery(event: KeyboardEvent<HTMLInputElement>) {
+  // Escape can clear the entire search while the IME is handling candidate selection.
+  if (event.key === 'Escape' && event.nativeEvent.isComposing) event.preventDefault();
 }
 
 export function catalogSearchTerm(query: string) {
@@ -247,6 +252,7 @@ export function TnoIndex({
           aria-label="Search TNO moons"
           placeholder="Search moons or primaries"
           value={query}
+          onKeyDown={preserveCatalogQuery}
           onChange={(e) => {
             search(e.target.value);
             more(pageSize);
