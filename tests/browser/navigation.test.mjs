@@ -90,13 +90,18 @@ async function checkSystemPaging(page, search) {
 async function checkStarFinder(page, button, activate) {
   async function checkComposingEscape(input, query) {
     await input.fill(query);
-    const allowed = await input.evaluate((el) =>
-      el.dispatchEvent(new KeyboardEvent('keydown', {
-        key: 'Escape', isComposing: true, bubbles: true, cancelable: true,
-      })));
-    assert.ok(allowed);
-    assert.ok(await input.isVisible());
-    assert.ok(await input.evaluate((el) => el.matches(':focus')));
+    const ime = await page.context().newCDPSession(page);
+    try {
+      await ime.send('Input.imeSetComposition', { text: 'ほし', selectionStart: 2, selectionEnd: 2 });
+      assert.equal(await input.inputValue(), query + 'ほし');
+      await page.keyboard.press('Escape');
+      assert.ok(await input.isVisible());
+      assert.ok(await input.evaluate((el) => el.matches(':focus')));
+      assert.equal(await input.inputValue(), query + 'ほし');
+      await ime.send('Input.imeSetComposition', { text: '', selectionStart: 0, selectionEnd: 0 });
+    } finally {
+      await ime.detach();
+    }
     assert.equal(await input.inputValue(), query);
   }
 
