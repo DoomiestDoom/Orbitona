@@ -446,6 +446,7 @@ async function checkGuide(page, button, activate) {
       assert.match(await guide.locator('#guide-description').textContent(), /Mercury.*Orbit contact.*Venus/);
     }
     if (step.name === 'Experiments') {
+      assert.match(await guide.locator('#guide-description').textContent(), /Gravity drop.*Half time.*Half height/);
       assert.match(await guide.locator('#guide-description').textContent(), /Light travel time.*Sun to Earth.*One way.*Round trip/);
     }
     if (step.name === 'Playback speed') {

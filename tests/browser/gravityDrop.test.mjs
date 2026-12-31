@@ -40,7 +40,30 @@ async function checkGravityDrop(page, button, activate) {
   await checkClock('0.01 s', '11.10 s');
   await height.selectOption('10');
 
+  // The balls share a clock. Half the fall time leaves ¾ of the height.
+  const current = drop.locator('button[aria-current="time"]');
+  for (const [label, elapsed, expected] of [
+    ['Half time on Earth', '0.714 s', ['7.50 m', '7.01 m/s', '9.59 m', '1.16 m/s']],
+    ['Half height on Earth', '1.009 s', ['5.00 m', '9.91 m/s', '9.17 m', '1.64 m/s']],
+    ['Half time on the Moon', '1.755 s', ['1.43 s', '14.01 m/s', '7.50 m', '2.85 m/s']],
+    ['Half height on the Moon', '2.481 s', ['1.43 s', '14.01 m/s', '5.00 m', '4.03 m/s']],
+  ]) {
+    const name = label + ', jump to ' + elapsed;
+    if (label.includes('Earth')) await button(name).tap();
+    else await activate(name);
+    await checkClock(elapsed, '3.509 s');
+    assert.equal(await current.count(), 1);
+    assert.equal(await button(name).getAttribute('aria-current'), 'time');
+    assert.deepEqual(await readings.allTextContents(), expected);
+  }
+  const [landed, halfway] = await ballHeights();
+  assert.ok(Math.abs(landed) < 0.01 && Math.abs(halfway - 0.5) < 0.01);
+  assert.match(await drop.getByRole('status').textContent(), /On the Moon.*5 m in 2\.481 s, then 5 m in 1\.028 s/);
+  await clock.press('ArrowRight');
+  assert.equal(await current.count(), 0);
+
   await activate('Toss');
+  assert.equal(await drop.getByRole('button', { name: /^Half / }).count(), 0);
   const speed = drop.getByRole('combobox', { name: 'Launch speed' });
   assert.equal(await speed.inputValue(), '4');
   assert.deepEqual(await readings.allTextContents(), ['0.00 m', '4.00 m/s', '0.00 m', '4.00 m/s']);
@@ -102,6 +125,11 @@ async function checkGravityDrop(page, button, activate) {
   assert.equal(await readings.first().textContent(), '0.735 s');
   assert.equal(await readings.nth(2).textContent(), '0.732 s');
   assert.match(await drop.getByRole('status').textContent(), /Mars lands 3 ms before/);
+
+  // Both half times round to 1.16 s at hundredth precision.
+  await height.selectOption('10');
+  await button('Half time on Mercury, jump to 1.162 s').waitFor();
+  await button('Half time on Mars, jump to 1.158 s').waitFor();
 
   await activate('Toss');
   // Both peaks round to 0.54 m at centimeter precision.

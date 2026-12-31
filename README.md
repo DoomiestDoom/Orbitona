@@ -534,6 +534,12 @@ Choose **Experiments → Gravity drop**. Pick two of 14 solid worlds,
 set a height from 1 to 100 m and press **Drop both**.
 You can also start from the inspector for a rocky planet or the Moon.
 
+At 10 m, tap **Half time** under Earth. After 0.714 s the ball has fallen
+only 2.5 m. It covers the remaining 7.5 m in the same time as it speeds
+up. Tap **Half height** to see how long the first 5 m takes compared
+with the last 5 m. The solid line marks your stop. Try the same two
+buttons under the Moon. The distances match, but the times change.
+
 Try **First landing** with Earth and the Moon at 10 m. When the ball on
 Earth lands after 1.43 s, the other ball still has 8.35 m to fall. Drag
 the time slider, use its arrow keys or play at quarter speed to follow

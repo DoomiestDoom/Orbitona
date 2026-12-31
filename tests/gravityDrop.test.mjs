@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fall, toss, worlds } from '../src/engine/gravityDrop.ts';
+import { fall, fallStops, toss, worlds } from '../src/engine/gravityDrop.ts';
 
 test('solid worlds use individual body gravity at their mean radii in m/s²', () => {
   assert.deepEqual(worlds.map(({ name, gravity }) => [name, gravity.toFixed(7)]), [
@@ -26,6 +26,21 @@ test('release starts at rest and half the flight time covers one quarter of the 
   assert.deepEqual(fall(10, 20, -5), start);
   assert.deepEqual(fall(10, 20, 0), start);
   assert.deepEqual(fall(10, 20, 1), { duration: 2, height: 15, speed: 10, landed: false });
+});
+
+test('half time and half height land on the marked levels for every world and release height', () => {
+  for (const { gravity } of worlds) {
+    for (const height of [1, 2, 10, 50, 100]) {
+      const { duration } = fall(gravity, height, 0);
+      const stops = fallStops(duration);
+      assert.equal(stops[0].time, duration / 2);
+      assert.deepEqual(stops.map((s) => s.fallen), [0.25, 0.5]);
+      for (const { time, fallen } of stops) {
+        const sample = fall(gravity, height, time);
+        assert.ok(Math.abs(sample.height - height * (1 - fallen)) < 1e-12);
+      }
+    }
+  }
 });
 
 test('contact freezes altitude and impact speed on each world independently', () => {

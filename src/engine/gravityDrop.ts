@@ -36,6 +36,15 @@ export function fall(gravity: number, height: number, seconds: number) {
   };
 }
 
+// From rest, the fraction of the drop covered is (time / duration)².
+// Keep the exact times for seeking, even between two slider steps.
+export function fallStops(duration: number) {
+  return [
+    { label: 'Half time', time: duration / 2, fallen: 0.25 },
+    { label: 'Half height', time: duration / Math.SQRT2, fallen: 0.5 },
+  ] as const;
+}
+
 // Toss straight up from ground level. In vacuum the descent mirrors the
 // ascent. The speed fraction is zero at the peak and one at either endpoint.
 export function toss(gravity: number, speed: number, seconds: number) {

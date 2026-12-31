@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowDownToLine, ArrowUpToLine, ChevronDown, Pause, Play, RotateCcw, SkipForward, X } from 'lucide-react';
-import { fall, toss, worlds } from './engine/gravityDrop';
+import { fall, fallStops, toss, worlds } from './engine/gravityDrop';
 import { SOLAR_DATA } from './engine/solarData';
 import type { OrbitalEngine } from './engine/orbitalEngine';
 import './gravityDrop.css';
@@ -57,16 +57,18 @@ const Landscape = memo(function Landscape({ world }: { world: World }) {
 });
 
 function Lane({
-  world, label, choose, height, sample, elapsed, seek, seconds, heightText,
+  world, label, choose, height, sample, stops, elapsed, seek, seconds, clockTime, heightText,
 }: {
   world: World;
   label: string;
   choose: (world: World) => void;
   height: number;
   sample: Sample;
+  stops?: ReturnType<typeof fallStops>;
   elapsed: number;
   seek: (time: number) => void;
   seconds: (s: number) => string;
+  clockTime: (s: number) => string;
   heightText: (m: number) => string;
 }) {
   const progress = 1 - sample.height / height;
@@ -97,6 +99,15 @@ function Lane({
         <div className="drop-scale">
           <span>{tossSample ? heightText(height) : height + ' m'}</span><span>0 m</span>
           {tossSample && <i className="drop-peak-line" style={{ top: peak * 100 + '%' }} />}
+          {stops?.map(({ label, time, fallen }) => (
+            <div
+              key={label}
+              className={'drop-level' + (elapsed === time ? ' current' : '')}
+              style={{ top: fallen * 100 + '%' }}
+            >
+              {height * (1 - fallen)} m
+            </div>
+          ))}
           <i className="drop-trail" style={{
             top: rising ? 'var(--flight)' : peak * 100 + '%',
             bottom: rising ? 0 : 'calc(100% - var(--flight))',
@@ -115,6 +126,20 @@ function Lane({
           <dd>{formatReading(sample.speed)} m/s</dd>
         </div>
       </dl>
+      {stops && (
+        <div className="drop-stops">
+          {stops.map(({ label, time }) => (
+            <button
+              key={label}
+              aria-label={label + ' on ' + place(world) + ', jump to ' + clockTime(time)}
+              aria-current={elapsed === time ? 'time' : undefined}
+              onClick={() => seek(time)}
+            >
+              {label} <b>{clockTime(time)}</b>
+            </button>
+          ))}
+        </div>
+      )}
       {tossSample && (
         <button
           className="drop-peak"
@@ -150,6 +175,7 @@ export function GravityDrop({
   const sampleAt = (world: World, time: number): Sample => tossing
     ? toss(world.gravity, speed, time) : fall(world.gravity, height, time);
   const samples = pair.map((w) => sampleAt(w, elapsed));
+  const stops = tossing ? [] : samples.map((s) => fallStops(s.duration));
   // Use millimeter precision throughout the toss when centimeters would hide the difference.
   const [left, right] = samples;
   const closePeaks = 'peakHeight' in left && 'peakHeight' in right &&
@@ -234,6 +260,18 @@ export function GravityDrop({
     if (peak >= 0) {
       return `On ${place(pair[peak])} the ball reaches ${heightText(samples[peak].height)} after ${seconds(elapsed)}.`;
     }
+    // The other ball may have landed before this stop.
+    for (const [i, levels] of stops.entries()) {
+      const stop = levels.find((level) => level.time === elapsed);
+      if (!stop) continue;
+      const distance = height * stop.fallen;
+      const rest = height - distance;
+      const later = rest === distance ? clockTime(samples[i].duration - elapsed) : 'the same time';
+      return (
+        <>On {place(pair[i])}, the ball falls <span>{distance} m</span> in <span>{clockTime(elapsed)}</span>,
+          then <span>{rest} m</span> in <span>{later}</span>.</>
+      );
+    }
     if (elapsed >= contact) {
       const other = sampleAt(pair[last], contact);
       const direction = tossing ? ' and ' + motion(other, contact).toLowerCase() : '';
@@ -282,7 +320,7 @@ export function GravityDrop({
             <Lane
               key={i} world={world} label={i ? 'Right world' : 'Left world'}
               choose={(next) => choose(i, next)} height={scale} sample={samples[i]}
-              elapsed={elapsed} seek={seek} seconds={seconds} heightText={heightText}
+              stops={stops[i]} elapsed={elapsed} seek={seek} seconds={seconds} clockTime={clockTime} heightText={heightText}
             />
           ))}
         </div>

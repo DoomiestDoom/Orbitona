@@ -1,5 +1,11 @@
 # Orbitona changelog
 
+## 2026-12-31
+
+- **Experiments → Gravity drop** lets you pause both balls at **Half time**
+  or **Half height** for either world. Try Earth at 10 m. The first 5 m
+  takes 1.009 s and the last 5 m takes just 0.418 s.
+
 ## 2026-12-30
 
 - **Evolution → Mercury → Orbit contact** pauses where the growing Sun

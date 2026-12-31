@@ -86,6 +86,7 @@
   gap: clamp(10px, 2vw, 22px);
 }
 .drop-lane {
+  container-type: inline-size;
   display: grid;
   grid-template-rows: auto 1fr auto auto;
   border: 1px solid color-mix(in srgb, var(--tint) 21%, transparent);
@@ -112,6 +113,7 @@
   inset: 0;
   opacity: 0;
   width: 100%;
+  min-height: 0;
   font-size: 16px;
 }
 .drop-world span {
@@ -188,6 +190,32 @@
   border-top: 1px dashed var(--tint);
   opacity: 0.65;
 }
+.drop-level {
+  position: absolute;
+  inset-inline: 0;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 13px;
+  font: 500 11px var(--mono);
+  color: var(--dim);
+  text-shadow: 0 1px 3px black;
+}
+.drop-level::after {
+  content: '';
+  flex: 1;
+  border-top: 1px dashed currentColor;
+  opacity: 0.4;
+}
+.drop-level.current {
+  color: var(--tint);
+  font-weight: 750;
+}
+.drop-level.current::after {
+  border-top-style: solid;
+  opacity: 1;
+}
 .drop-trail {
   border-left: 2px dotted var(--tint);
 }
@@ -227,7 +255,14 @@
   margin: 3px 0 0;
   font: 550 clamp(14px, 1.5vw, 20px) var(--mono);
 }
-.drop-peak {
+.drop-stops {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.drop-stops button + button {
+  border-left: 1px solid var(--rule);
+}
+.drop-stops button, .drop-peak {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -237,14 +272,34 @@
   background: color-mix(in srgb, var(--tint) 11%, #060b13);
   color: var(--tint);
 }
-.drop-peak:focus-visible {
+.drop-stops button:focus-visible, .drop-peak:focus-visible {
   outline-offset: -4px;
 }
-.drop-peak:hover {
+.drop-stops button:hover, .drop-peak:hover {
   background: color-mix(in srgb, var(--tint) 20%, #060b13);
 }
-.drop-peak b {
+.drop-stops button[aria-current] {
+  background: color-mix(in srgb, var(--tint) 24%, #060b13);
+  box-shadow: inset 0 2px var(--tint);
+}
+.drop-stops b, .drop-peak b {
   font-family: var(--mono);
+}
+@container (max-width: 340px) {
+  .drop-stops button {
+    flex-direction: column;
+    font-size: 12px;
+    gap: 2px;
+  }
+}
+@container (max-width: 160px) {
+  .drop-stops button {
+    font-size: 11px;
+  }
+  .drop-level, .drop-scale span {
+    padding-left: 6px;
+    font-size: 10px;
+  }
 }
 .drop-controls {
   text-align: center;
@@ -296,6 +351,10 @@
   font-size: clamp(14px, 1.35vw, 18px);
   font-weight: 600;
   margin: 0 0 6px;
+  text-wrap: balance;
+}
+.drop-controls p span {
+  white-space: nowrap;
 }
 .drop-controls small {
   color: var(--dim);
@@ -353,10 +412,9 @@
   }
   .drop-controls p {
     min-height: 2.8em;
-    text-wrap: balance;
   }
 }
-@media (max-width: 530px) {
+@media (max-width: 479px) {
   .drop-heading {
     display: grid;
     grid-template-columns: 1fr auto;
@@ -397,9 +455,8 @@
   }
 }
 @media (max-width: 378px) {
-  .drop-scale span {
-    padding-left: 6px;
-    font-size: 10px;
+  .drop-controls p {
+    min-height: 4em;
   }
   .drop-buttons button {
     padding-inline: 9px;
@@ -440,14 +497,14 @@
     margin-block: 7px;
   }
 }
-@media (orientation: landscape) and (max-height: 580px) {
+@media (orientation: landscape) and (min-width: 480px) and (max-height: 580px) {
   .gravity-drop {
     --gap: 8px;
     padding-block: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-bottom));
   }
   .drop-lab {
     grid-template-columns: minmax(0, 1fr) clamp(176px, 27vw, 250px);
-    grid-template-rows: auto minmax(216px, 1fr);
+    grid-template-rows: auto minmax(248px, 1fr);
     gap: 4px 14px;
   }
   .drop-heading {
@@ -468,6 +525,9 @@
   .drop-metrics {
     padding: 8px;
     gap: 5px;
+  }
+  .drop-metrics div {
+    padding-block: 1px;
   }
   .drop-metrics dt, .drop-metrics dd {
     font-size: 11px;
@@ -494,6 +554,9 @@
     min-height: 36px;
     min-width: 38px;
   }
+  .drop-buttons .drop-start {
+    min-width: 0;
+  }
   .drop-buttons button:nth-child(3) {
     grid-column: 2;
   }
@@ -511,5 +574,19 @@
   .drop-controls small {
     font-size: 10px;
     display: block;
+  }
+}
+@media (forced-colors: active) {
+  .drop-sky {
+    display: none;
+  }
+  .drop-ball {
+    background: CanvasText;
+  }
+  .drop-stops button[aria-current] {
+    border-top: 3px solid Highlight;
+  }
+  .drop-level::after {
+    opacity: 1;
   }
 }
