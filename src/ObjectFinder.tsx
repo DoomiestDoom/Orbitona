@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { categories, catalogTypes, searchObjects, objectTarget, type ObjectFilter } from './engine/objectSearch';
 import type { SceneBody, TourTarget } from './engine/tourTarget';
+import { useFinderBackdrop } from './useFinderBackdrop';
 import './objectFinder.css';
 
 const icons = {
@@ -128,6 +129,7 @@ export function SearchDialog<T>({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const backdrop = useFinderBackdrop(close);
   const restoreInputFocus = useRef(false);
   const [selected, setSelected] = useState(0);
   const [limit, setLimit] = useState(pageSize);
@@ -179,9 +181,7 @@ export function SearchDialog<T>({
           if (!e.nativeEvent.isComposing) close();
         }
       }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) close();
-      }}
+      {...backdrop}
     >
       <div className="object-window">
         <div className="object-row">

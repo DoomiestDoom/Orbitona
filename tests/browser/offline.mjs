@@ -27,6 +27,23 @@ if (useOpenGL) {
   );
 }
 
+// Dragging a selection out of the input shouldn't discard the search.
+export async function checkFinderDrag(page, input, query) {
+  await input.fill(query);
+  const field = await input.boundingBox();
+  const point = { x: 4, y: field.y + field.height / 2 };
+  assert.ok(await input.evaluate((el, { x, y }) =>
+    document.elementFromPoint(x, y) === el.closest('dialog'), point,
+  ));
+  await page.mouse.move(field.x + field.width / 2, point.y);
+  await page.mouse.down();
+  await page.mouse.move(point.x, point.y, { steps: 5 });
+  await page.mouse.up();
+  assert.ok(await input.isVisible());
+  assert.equal(await input.inputValue(), query);
+  return point;
+}
+
 export async function checkComposingEscape(page, input, query) {
   await input.fill(query);
   const ime = await page.context().newCDPSession(page);

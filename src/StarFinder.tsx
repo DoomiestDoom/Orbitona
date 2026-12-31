@@ -14,6 +14,7 @@ import {
   STARS,
   type Star,
 } from './engine/stars';
+import { useFinderBackdrop } from './useFinderBackdrop';
 
 const distance = (s: Star) =>
   s.distanceLy === null ? 'Unknown' : Number(s.distanceLy.toPrecision(3)).toLocaleString('en-US') + ' ly';
@@ -57,6 +58,7 @@ export function StarFinder({
   );
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const backdrop = useFinderBackdrop(close);
 
   useLayoutEffect(() => {
     const el = dialog.current!;
@@ -86,9 +88,7 @@ export function StarFinder({
           if (!e.nativeEvent.isComposing) close();
         }
       }}
-      onClick={(e) => {
-        if (e.currentTarget === e.target) close();
-      }}
+      {...backdrop}
     >
       <div className="star-finder star-browser surface">
         <div className="mw-row">

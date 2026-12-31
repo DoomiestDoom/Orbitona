@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { checkComposingEscape, offlineTest } from './offline.mjs';
+import { checkComposingEscape, checkFinderDrag, offlineTest } from './offline.mjs';
 
 async function checkPortrait(page, button) {
   // At this fixed date Uranus and Neptune straddle the Sun in the upright view.
@@ -109,6 +109,10 @@ async function checkStarFinder(page, button, activate) {
   const first = rows.first();
   await search.waitFor();
   assert.equal(await rows.count(), 8);
+  const backdrop = await checkFinderDrag(page, search, 'HIP 91262');
+  await page.touchscreen.tap(backdrop.x, backdrop.y);
+  await finder.waitFor({ state: 'detached' });
+  await activate('Find a star');
   await search.fill('---');
   assert.equal(await rows.count(), 0);
   await search.press('Enter');
@@ -476,6 +480,10 @@ offlineTest(
     await page.getByText('01 Jan 2026', { exact: true }).waitFor();
     await page.keyboard.press('/');
     const queryBox = page.getByRole('combobox', { name: 'Object name or catalog ID' });
+    const backdrop = await checkFinderDrag(page, queryBox, 'Europa');
+    await page.touchscreen.tap(backdrop.x, backdrop.y);
+    await queryBox.waitFor({ state: 'detached' });
+    await page.keyboard.press('/');
     await queryBox.fill('Europa');
     await page.getByRole('option').filter({ hasText: 'Jupiter' }).waitFor();
     assert.equal(await page.getByRole('option').filter({ hasText: 'Europa' }).count(), 2);
@@ -733,16 +741,7 @@ offlineTest(
     const back = await button('Back to Solar System').boundingBox();
     const point = { x: back.x + back.width / 2, y: back.y + back.height / 2 };
     await activate('Find a system');
-    // Dragging a selection out of the input shouldn't discard the search.
-    await systemSearch.fill('TRAPPIST-1');
-    const field = await systemSearch.boundingBox();
-    const middle = field.y + field.height / 2;
-    await page.mouse.move(field.x + field.width / 2, middle);
-    await page.mouse.down();
-    await page.mouse.move(4, middle, { steps: 5 });
-    await page.mouse.up();
-    assert.ok(await systemSearch.isVisible());
-    assert.equal(await systemSearch.inputValue(), 'TRAPPIST-1');
+    await checkFinderDrag(page, systemSearch, 'TRAPPIST-1');
 
     // A backdrop tap above the back button should dismiss only the finder.
     assert.ok(await page.evaluate(({ x, y }) =>

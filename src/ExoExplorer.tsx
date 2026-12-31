@@ -70,6 +70,7 @@ import { TransitPreview } from './TransitPreview';
 import { transitRatio } from './engine/transit';
 import { AU_KM } from './engine/solarData';
 import { solarDate, DAYS_PER_UNIT } from './engine/solar';
+import { useFinderBackdrop } from './useFinderBackdrop';
 
 const n = (value: number, digits = 4) => value.toLocaleString('en-US', { maximumSignificantDigits: digits });
 const planetTotal = HOSTS.reduce((a, h) => a + h.planets.length, 0);
@@ -182,7 +183,7 @@ export function SystemFinder({
   };
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const backdropPress = useRef(false);
+  const backdrop = useFinderBackdrop(close);
   useLayoutEffect(() => {
     const el = dialog.current!;
     el.showModal();
@@ -208,14 +209,7 @@ export function SystemFinder({
           if (!e.nativeEvent.isComposing) close();
         }
       }}
-      onPointerDown={(e) => {
-        // A drag from the search field onto the backdrop can click the dialog.
-        backdropPress.current = e.target === e.currentTarget;
-      }}
-      onClick={(e) => {
-        // Wait for the click so the tap can't reach the scene underneath.
-        if (backdropPress.current && e.target === e.currentTarget) close();
-      }}
+      {...backdrop}
     >
       <div className="star-finder exo-finder surface">
         <div className="mw-row">

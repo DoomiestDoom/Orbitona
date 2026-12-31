@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { offlineTest } from './offline.mjs';
+import { checkFinderDrag, offlineTest } from './offline.mjs';
 
 offlineTest(
   'offline planetary comparisons and light travel time',
@@ -26,7 +26,7 @@ offlineTest(
     const closest = button('Closest size');
     const best = page.getByRole('option').first();
     await activate('Stars');
-    await search.fill('Europa');
+    await checkFinderDrag(page, search, 'Europa');
     await button('Search all bodies').press('Space');
     assert.equal(await button('All').getAttribute('aria-pressed'), 'true');
     assert.ok(await search.evaluate((input) => input.matches(':focus')));
