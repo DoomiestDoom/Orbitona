@@ -180,14 +180,44 @@ export function SystemFinder({
     const p = query.trim() && planetForQuery(d.host, query);
     travel(p ? { ...d, planet: p } : d);
   };
+  const dialog = useRef<HTMLDialogElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const backdropPress = useRef(false);
+  useLayoutEffect(() => {
+    const el = dialog.current!;
+    el.showModal();
+    input.current!.focus();
+    return () => el.close();
+  }, []);
+
   return (
-    <div
+    <dialog
+      ref={dialog}
       className="star-overlay exo-overlay"
+      aria-label="Explore planetary systems"
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+      onKeyDown={(e) => {
+        // Keep scene shortcuts out of the finder, including when a filter has focus.
+        e.stopPropagation();
+        if (e.key === 'Escape') {
+          // Keep the search intact while the IME handles Escape.
+          e.preventDefault();
+          if (!e.nativeEvent.isComposing) close();
+        }
+      }}
       onPointerDown={(e) => {
-        if (e.target === e.currentTarget) close();
+        // A drag from the search field onto the backdrop can click the dialog.
+        backdropPress.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        // Wait for the click so the tap can't reach the scene underneath.
+        if (backdropPress.current && e.target === e.currentTarget) close();
       }}
     >
-      <div role="dialog" aria-label="Explore planetary systems" className="star-finder exo-finder surface">
+      <div className="star-finder exo-finder surface">
         <div className="mw-row">
           <h2>Exoplanets</h2>
           <button aria-label="Close system search" onClick={close}>
@@ -200,8 +230,8 @@ export function SystemFinder({
         <label>
           <Search />
           <input
+            ref={input}
             type="search"
-            autoFocus
             value={query}
             placeholder={
               mode === 'All stars' ? 'Search stars and catalog IDs' : 'Search by planet or host star'
@@ -212,13 +242,10 @@ export function SystemFinder({
               setPage(firstPage);
             }}
             onKeyDown={(e) => {
-              if (e.nativeEvent.isComposing) {
-                // Keep Escape from clearing the search field or closing the finder.
-                if (e.key === 'Escape') e.preventDefault();
-                e.stopPropagation();
-                return;
-              }
-              if (e.key === 'Enter' && items.length) choose(items[0]);
+              if (e.key !== 'Enter' || e.nativeEvent.isComposing || !items.length) return;
+              // Closing can restore focus to the button that opens the finder.
+              e.preventDefault();
+              choose(items[0]);
             }}
           />
         </label>
@@ -300,7 +327,7 @@ export function SystemFinder({
         </div>
         <small>NASA Exoplanet Archive · {CATALOG_DATE}</small>
       </div>
-    </div>
+    </dialog>
   );
 }
 

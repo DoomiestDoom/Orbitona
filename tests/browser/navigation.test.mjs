@@ -55,12 +55,26 @@ async function checkSystemPaging(page, search) {
   const finder = page.getByRole('dialog', { name: 'Explore planetary systems' });
   const systems = finder.locator('.exo-result');
   const more = finder.getByRole('button', { name: /^Show more/ });
+  const nearest = finder.getByRole('button', { name: 'Nearest' });
+  const close = finder.getByRole('button', { name: 'Close system search' });
   const focusedInView = (index) => systems.nth(index).evaluate((el) => {
     const row = el.getBoundingClientRect();
     const list = el.parentElement.getBoundingClientRect();
     return el.matches(':focus') &&
       row.top >= Math.max(0, list.top) - 1 && row.bottom <= Math.min(innerHeight, list.bottom) + 1;
   });
+
+  assert.ok(await search.evaluate((el) => el.matches(':focus')));
+  await page.keyboard.press('Shift+Tab');
+  assert.ok(await close.evaluate((el) => el.matches(':focus')));
+  await page.keyboard.press('Shift+Tab');
+  // Chrome can move focus to browser UI at the edge of a modal.
+  assert.ok(await finder.evaluate((el) =>
+    el.matches(':modal') && (document.activeElement === document.body || el.contains(document.activeElement)),
+  ));
+  await nearest.press('/');
+  assert.ok(await nearest.evaluate((el) => el.matches(':focus')));
+  assert.equal(await page.getByRole('dialog', { name: 'Search objects' }).count(), 0);
 
   await search.fill('WASP-1');
   assert.equal(await systems.count(), 32);
@@ -82,7 +96,7 @@ async function checkSystemPaging(page, search) {
   assert.equal(await systems.count(), 80);
   assert.ok(await more.evaluate((el) => el.matches(':focus')));
   assert.equal(await scrollTop(), before);
-  await finder.getByRole('button', { name: 'Nearest' }).press('Enter');
+  await nearest.press('Enter');
   assert.equal(await systems.count(), 32);
   await finder.getByRole('button', { name: 'Matches' }).press('Enter');
 }
@@ -714,6 +728,31 @@ offlineTest(
     }
     await systemSearch.press('Escape');
     await systemSearch.waitFor({ state: 'hidden' });
+    assert.ok(await button('Find a system').evaluate((el) => el.matches(':focus')));
+
+    const back = await button('Back to Solar System').boundingBox();
+    const point = { x: back.x + back.width / 2, y: back.y + back.height / 2 };
+    await activate('Find a system');
+    // Dragging a selection out of the input shouldn't discard the search.
+    await systemSearch.fill('TRAPPIST-1');
+    const field = await systemSearch.boundingBox();
+    const middle = field.y + field.height / 2;
+    await page.mouse.move(field.x + field.width / 2, middle);
+    await page.mouse.down();
+    await page.mouse.move(4, middle, { steps: 5 });
+    await page.mouse.up();
+    assert.ok(await systemSearch.isVisible());
+    assert.equal(await systemSearch.inputValue(), 'TRAPPIST-1');
+
+    // A backdrop tap above the back button should dismiss only the finder.
+    assert.ok(await page.evaluate(({ x, y }) =>
+      document.elementFromPoint(x, y)?.matches('dialog.exo-overlay'), point,
+    ));
+    await page.touchscreen.tap(point.x, point.y);
+    await systemSearch.waitFor({ state: 'hidden' });
+    assert.ok(await page.getByRole('heading', { name: '55 Cnc b', exact: true }).isVisible());
+    assert.ok(await button('Find a system').evaluate((el) => el.matches(':focus')));
+
     await activate('Find a system');
     for (const [query, target] of [
       ['τ Ceti', 'tau Cet'], ['α Centauri C', 'Proxima Cen'], ['β Pic b', 'bet Pic b'],

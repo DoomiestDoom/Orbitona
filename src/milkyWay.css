@@ -1059,7 +1059,7 @@ dialog.star-overlay {
   position: fixed;
   container-type: size;
   width: 100%;
-  height: var(--finder-height);
+  height: var(--finder-height, 100%);
   max-width: none;
   max-height: none;
   margin: 0;
