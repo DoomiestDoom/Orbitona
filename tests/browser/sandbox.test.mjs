@@ -160,6 +160,9 @@ offlineTest(
     await button('Play').waitFor();
     await page.clock.pauseAt(await page.evaluate(() => Date.now()));
     try {
+      // Let any frame already running when the clock paused finish before
+      // the pointer move starts the 15-second countdown.
+      await page.clock.fastForward(1000);
       await page.evaluate(() => document.activeElement?.blur());
       await page.mouse.move(195, 422);
       await page.clock.fastForward(14_999);
