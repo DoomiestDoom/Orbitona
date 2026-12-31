@@ -312,7 +312,7 @@ With reduced motion enabled, it opens paused at the current instant.
 Shared links and saved scenes keep their recorded dates. **Reset** returns
 the Solar System to its reference date of 1 January 2026, 00:00 TDB.
 
-Controls and labels fade after four seconds of inactivity. Tap once to
+Controls and labels fade after 15 seconds of inactivity. Tap once to
 bring them back without activating a tool, or move the pointer. Menus
 stay visible while you browse, search or edit settings.
 

@@ -158,8 +158,18 @@ offlineTest(
     assert.notEqual(await info.locator('h1').textContent(), first);
     await page.keyboard.press('Space');
     await button('Play').waitFor();
-    await page.evaluate(() => document.activeElement?.blur());
-    await wake.waitFor();
+    await page.clock.pauseAt(await page.evaluate(() => Date.now()));
+    try {
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.mouse.move(195, 422);
+      await page.clock.fastForward(14_999);
+      assert.equal(await wake.count(), 0);
+      assert.ok(await button('Play').isVisible());
+      await page.clock.fastForward(1);
+      await wake.waitFor();
+    } finally {
+      await page.clock.resume();
+    }
     await page.touchscreen.tap(play.x + play.width / 2, play.y + play.height / 2);
     await button('Play').waitFor();
     // A wake tap must never activate the selected sandbox tool.

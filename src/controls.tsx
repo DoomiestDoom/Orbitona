@@ -36,6 +36,7 @@ import type {
 import { KM_PER_UNIT, MASS_KG, UNITS_PER_AU } from './engine/solar';
 import { SpeedControls, solarPeriod, solarSpeed } from './SpeedControls';
 import { RewindHistory } from './RewindHistory';
+import { idleDelaySeconds } from './useIdleControls';
 import { formatSpinTime, solarRotationInfo } from './engine/solarRotation';
 import { BODY_SPECS, calendar, type OrbitalEngine } from './engine/orbitalEngine';
 import {
@@ -873,8 +874,8 @@ export function Help() {
     <>
       <p className="note">
         Select a body or its name to follow it. Drag to rotate, scroll or pinch to zoom. Right-drag rotates
-        with any tool. Middle-drag pans. Controls fade after four seconds of inactivity. Tap the scene or move
-        the pointer to bring them back.
+        with any tool. Middle-drag pans. Controls and labels fade after {idleDelaySeconds} seconds of
+        inactivity. Tap the scene or move the pointer to bring them back.
       </p>
       {tools.map(({ title, icon: Icon, shortcut }) => (
         <div key={title} className="key">

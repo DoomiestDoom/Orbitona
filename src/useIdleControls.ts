@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-const idleDelay = 4000;
+export const idleDelaySeconds = 15;
 
 // Simulation frames and changing readings don't count as user activity.
 export function useIdleControls(keepVisible: boolean) {
@@ -20,7 +20,7 @@ export function useIdleControls(keepVisible: boolean) {
       if (pointers.size) return;
       timer = window.setTimeout(() => {
         if (!document.activeElement?.matches(':is(button, a):focus-visible, input, textarea, select')) setIdle(true);
-      }, idleDelay);
+      }, idleDelaySeconds * 1000);
     };
     const down = (e: PointerEvent) => {
       waking = e.target instanceof Element && e.target.classList.contains('wake-controls');
