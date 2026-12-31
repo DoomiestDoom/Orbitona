@@ -477,13 +477,27 @@ offlineTest(
     await queryBox.fill('Europa');
     await page.getByRole('option').filter({ hasText: 'Jupiter' }).waitFor();
     assert.equal(await page.getByRole('option').filter({ hasText: 'Europa' }).count(), 2);
+    // A synthetic keydown won't trigger Chrome's native search-field clearing.
+    const ime = await page.context().newCDPSession(page);
+    try {
+      await ime.send('Input.imeSetComposition', { text: 'ほし', selectionStart: 2, selectionEnd: 2 });
+      assert.equal(await queryBox.inputValue(), 'Europaほし');
+      await page.keyboard.press('Escape');
+      assert.ok(await queryBox.evaluate((input) => input.matches(':focus')));
+      assert.equal(await queryBox.inputValue(), 'Europaほし');
+      await ime.send('Input.imeSetComposition', { text: '', selectionStart: 0, selectionEnd: 0 });
+    } finally {
+      await ime.detach();
+    }
+    assert.equal(await queryBox.inputValue(), 'Europa');
+    await page.getByRole('option').filter({ hasText: 'Europa' }).nth(1).waitFor();
     await queryBox.press('ArrowDown');
     assert.equal(await queryBox.getAttribute('aria-activedescendant'), 'object-option-1');
     const escapeAllowed = await queryBox.evaluate((input) =>
       input.dispatchEvent(new KeyboardEvent('keydown', {
         key: 'Escape', isComposing: true, bubbles: true, cancelable: true,
       })));
-    assert.ok(escapeAllowed);
+    assert.equal(escapeAllowed, false);
     assert.ok(await queryBox.evaluate((input) => input.matches(':focus')));
     assert.equal(await queryBox.inputValue(), 'Europa');
     assert.equal(await queryBox.getAttribute('aria-activedescendant'), 'object-option-1');

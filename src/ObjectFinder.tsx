@@ -173,9 +173,10 @@ export function SearchDialog<T>({
       onKeyDown={(e) => {
         // The scene underneath also listens for Escape, Space and letters.
         e.stopPropagation();
-        if (e.key === 'Escape' && !e.nativeEvent.isComposing) {
+        if (e.key === 'Escape') {
+          // A search input can clear the whole query on Escape during IME composition.
           e.preventDefault();
-          close();
+          if (!e.nativeEvent.isComposing) close();
         }
       }}
       onClick={(e) => {
