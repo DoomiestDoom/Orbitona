@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { readPostcard } from '../../src/engine/postcardShare.ts';
 import { discoveries } from '../../src/engine/tourCatalog.ts';
 import { galleryPageSize } from '../../src/engine/discoveryGallery.ts';
-import { offlineTest } from './offline.mjs';
+import { checkComposingEscape, offlineTest } from './offline.mjs';
 
 async function checkDiscoveries(page, button) {
   const viewer = page.getByRole('dialog', { name: 'Discoveries' });
@@ -94,13 +94,13 @@ async function checkDiscoveries(page, button) {
   await button('Flyby gallery').press('Enter');
   assert.ok(await tiles.last().evaluate((tile) => tile.matches('[aria-current=true]:focus')));
   assert.equal(await button('Beyond').getAttribute('aria-pressed'), 'true');
-  await search.fill('TRAPPIST-1');
+  await checkComposingEscape(page, search, 'TRAPPIST-1');
   for (const key of ['ArrowDown', 'Enter', 'Escape']) {
     const allowed = await search.evaluate((input, key) =>
       input.dispatchEvent(new KeyboardEvent('keydown', {
         key, isComposing: true, bubbles: true, cancelable: true,
       })), key);
-    assert.ok(allowed, key);
+    assert.equal(allowed, key !== 'Escape', key);
     assert.ok(await search.evaluate((input) => input.matches(':focus')), key);
     assert.equal(await search.inputValue(), 'TRAPPIST-1');
   }

@@ -153,8 +153,9 @@ export function DiscoveryGallery({ scene, stops, current, favorites, initial, vi
               setPage(0);
             }}
             onKeyDown={(event) => {
-              // Leave candidate navigation and Escape to the IME.
               if (event.nativeEvent.isComposing) {
+                // Keep Escape from clearing the search while the IME handles candidate navigation.
+                if (event.key === 'Escape') event.preventDefault();
                 event.stopPropagation();
                 return;
               }

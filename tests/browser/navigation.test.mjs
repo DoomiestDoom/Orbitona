@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { offlineTest } from './offline.mjs';
+import { checkComposingEscape, offlineTest } from './offline.mjs';
 
 async function checkPortrait(page, button) {
   // At this fixed date Uranus and Neptune straddle the Sun in the upright view.
@@ -85,23 +85,6 @@ async function checkSystemPaging(page, search) {
   await finder.getByRole('button', { name: 'Nearest' }).press('Enter');
   assert.equal(await systems.count(), 32);
   await finder.getByRole('button', { name: 'Matches' }).press('Enter');
-}
-
-async function checkComposingEscape(page, input, query) {
-  await input.fill(query);
-  const ime = await page.context().newCDPSession(page);
-  try {
-    await ime.send('Input.imeSetComposition', { text: 'ほし', selectionStart: 2, selectionEnd: 2 });
-    assert.equal(await input.inputValue(), query + 'ほし');
-    await page.keyboard.press('Escape');
-    assert.ok(await input.isVisible());
-    assert.ok(await input.evaluate((el) => el.matches(':focus')));
-    assert.equal(await input.inputValue(), query + 'ほし');
-    await ime.send('Input.imeSetComposition', { text: '', selectionStart: 0, selectionEnd: 0 });
-  } finally {
-    await ime.detach();
-  }
-  assert.equal(await input.inputValue(), query);
 }
 
 async function checkStarFinder(page, button, activate) {
