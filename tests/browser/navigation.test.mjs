@@ -628,6 +628,10 @@ offlineTest(
     await queryBox.fill('γ Cephei B');
     assert.match(await objects.first().textContent(), /^Gamma Cephei B/);
     await objectType.selectOption('Systems');
+    await queryBox.fill('21152');
+    assert.match(await objects.first().textContent(), /^HIP 21152 system/);
+    assert.equal(await objects.first().getAttribute('aria-selected'), 'true');
+    assert.match(await objects.nth(1).textContent(), /^CoRoT-31 system/);
     await queryBox.fill('HIP 32349');
     assert.equal(await objects.count(), 1);
     assert.match(await objects.textContent(), /^Sirius.*2 stars/);

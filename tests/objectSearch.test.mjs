@@ -151,6 +151,19 @@ test('the Systems filter finds a multiple by its member names and sky catalog ID
   }
 });
 
+test('the Systems filter ranks complete HIP numbers ahead of fragments', () => {
+  const systems = (query) => searchObjects(query, 'Systems').map((row) => row.id);
+  assert.deepEqual(systems('21152').slice(0, 3), ['system/HIP 21152', 'system/CoRoT-31', 'system/HIP 109600']);
+  assert.equal(systems('７２')[0], 'system/Gaia-14 A');
+  assert.equal(systems('2115')[0], 'system/CoRoT-31');
+  const target = objectTarget(searchObjects('21152', 'Systems')[0]);
+  assert.equal(target.destination.host.name, 'HIP 21152');
+  assert.equal(target.focus, null);
+  assert.equal(searchObjects('72')[0].id, 'belt/Feronia');
+  const all = searchObjects('21152').slice(0, 2).map((row) => row.id);
+  assert.deepEqual(all, ['host/HIP 21152', 'host/CoRoT-31']);
+});
+
 test('a primary designation can identify an unnamed companion without repeating the host', () => {
   const ids = (query, filter) => searchObjects(query, filter).map((row) => row.id);
   const companion = ['moon/48639/Companion'];

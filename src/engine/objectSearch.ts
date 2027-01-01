@@ -291,6 +291,8 @@ export function searchObjects(
   const key = catalogKey(text);
   const queryType = category === 'Current scene' ? undefined : typeNames.get(key);
   const term = queryType ? '' : key;
+  // In Systems, rank complete HIP numbers as aliases without promoting shorter fragments.
+  const hip = category === 'Systems' && /^\d+$/.test(term) ? 'hip' + term : undefined;
   // Match the displayed “No. 52” as MPC 52. Require the dot so NO16 still finds 2015 NO16.
   const number = text.normalize('NFKD').match(/^no\.\s*(\d+)$/)?.[1];
   const aliasTerm = number ? 'mpc' + number : term;
@@ -361,7 +363,11 @@ export function searchObjects(
     const aliases = category === 'Systems' ? index.systemAliases.get(row.id) ?? baseAliases : baseAliases;
     if (!term || raw === row.title) buckets[0].push(row);
     else if (title === term) buckets[1].push(row);
-    else if (aliases.includes(aliasTerm) || (moonParent && row.subject.kind === 'moon' && context === moonParent)) {
+    else if (
+      aliases.includes(aliasTerm) ||
+      (hip && aliases.includes(hip)) ||
+      (moonParent && row.subject.kind === 'moon' && context === moonParent)
+    ) {
       buckets[2].push(row);
     } else if (context === term && row.subject.kind === 'star' && row.subject.star) {
       constellationMatches.push(row);
