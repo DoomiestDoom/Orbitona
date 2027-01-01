@@ -29,7 +29,7 @@ import {
   type Host,
   type Planet,
 } from './engine/exoplanets';
-import { catalogKey, STARS, searchStars } from './engine/stars';
+import { browseStars, catalogKey, STARS } from './engine/stars';
 import {
   SYSTEM_EPOCH_JD,
   destination,
@@ -151,7 +151,7 @@ export function SystemFinder({
         const host = q && planetHosts(m).find((h) => planetForQuery(h, q));
         return host ? destination(host) : multipleDestination(m);
       });
-    if (mode === 'All stars') return (q ? searchStars(q) : STARS).map(fromStar);
+    if (mode === 'All stars') return (q ? browseStars(q, 'Highlights') : STARS).map(fromStar);
     if (!q && mode === 'Highlights') {
       const results = presets.map((s) => searchHosts(s)[0]).filter(Boolean);
       const featured = [...new Set(results)].map(destination);

@@ -138,6 +138,21 @@ async function checkSystemPaging(page, search) {
   assert.equal(await scrollTop(), before);
   await nearest.press('Enter');
   assert.equal(await systems.count(), 32);
+
+  // A full search for Sagitta should exclude stars in Sagittarius.
+  await finder.getByRole('button', { name: 'All stars' }).press('Enter');
+  await search.fill('');
+  assert.equal(await systems.count(), 32);
+  assert.equal(await more.count(), 1);
+  await search.fill('  sAgItTa  ');
+  const titles = await systems.locator('b').allTextContents();
+  assert.equal(titles.length, 29);
+  assert.equal(await more.count(), 0);
+  assert.equal(titles[0], 'Gamma Sagittae');
+  for (const name of ['Kaus Australis', 'Nunki', 'Ascella']) assert.ok(!titles.includes(name), name);
+  await search.fill('Sagitt');
+  assert.equal(await systems.first().locator('b').textContent(), 'Kaus Australis');
+  assert.equal(await more.count(), 1);
   await finder.getByRole('button', { name: 'Matches' }).press('Enter');
 }
 
