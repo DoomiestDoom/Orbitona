@@ -38,11 +38,13 @@ const index = MULTIPLES.map((data) => {
     ...(data.aliases ?? []),
   ];
   for (const name of labels) linked.set(name, data);
+  // Sky catalog aliases help find a system without creating new identity links.
+  const skyAliases = labels.flatMap((name) => sky.get(name)?.aliases ?? []);
   for (const name of Object.keys(data.hosts)) {
     const h = hosts.get(name)!;
     labels.push(...h.aliases, ...h.planets.flatMap((p) => planetLabels(h, p)));
   }
-  return { data, labels: labels.map(catalogKey) };
+  return { data, labels: [...new Set([...labels, ...skyAliases].map(catalogKey))] };
 });
 export const multipleFor = (name: string) => linked.get(name);
 export const planetHosts = (m: Multiple) => Object.keys(m.hosts).map((k) => hosts.get(k)!);

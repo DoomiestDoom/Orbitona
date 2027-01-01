@@ -795,7 +795,8 @@ offlineTest(
 
     await activate('Find a system');
     for (const [query, target] of [
-      ['τ Ceti', 'tau Cet'], ['α Centauri C', 'Proxima Cen'], ['β Pic b', 'bet Pic b'],
+      ['τ Ceti', 'tau Cet'], ['α Centauri C', 'Proxima Cen'],
+      ['HIP 7751', 'p Eridani'], ['β Pic b', 'bet Pic b'],
     ]) {
       await systemSearch.fill(query);
       await page.locator('.exo-result').first().and(button('Travel to ' + target)).waitFor();
@@ -855,7 +856,12 @@ offlineTest(
     await queryBox.press('Enter');
     await page.getByRole('heading', { name: 'TRAPPIST-1 f', exact: true }).waitFor();
     await activate('Find a system');
+    await systemSearch.fill('HIP 32349');
+    assert.equal(await page.locator('.exo-result').count(), 1);
+    await button('Travel to Sirius').waitFor();
     await activate('Multiple stars');
+    assert.equal(await page.locator('.exo-result').count(), 1);
+    await button('Travel to Sirius').waitFor();
     await systemSearch.fill('Proxima Centauri b');
     assert.equal(await page.locator('.exo-result').count(), 1);
     await button('Travel to Proxima Cen b').waitFor();

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { STARS, searchStars } from '../src/engine/stars.ts';
-import { MULTIPLES, planetHosts, searchMultiples } from '../src/engine/multipleSystems.ts';
+import { MULTIPLES, multipleFor, planetHosts, searchMultiples } from '../src/engine/multipleSystems.ts';
 import {
   CATALOG_DATE,
   HOSTS,
@@ -138,6 +138,17 @@ test('star and system searches distinguish blank input from text with no searcha
     for (const query of ['---', ' 星 ']) assert.equal(search(query).length, 0, search.name + ' ' + query);
   }
   assert.equal(searchMultiples('Kepler-16')[0].name, 'Kepler-16');
+});
+
+test('multiple-star searches recognize sky catalog aliases without changing system links', () => {
+  for (const [query, system] of [
+    ['HIP 32349', 'Sirius'], ['GJ 244B', 'Sirius'],
+    ['α Cen B', 'Alpha Centauri'], ['Gliese 473B', 'Wolf 424'],
+  ]) {
+    assert.deepEqual(searchMultiples(query).map((m) => m.name), [system], query);
+  }
+  assert.deepEqual(searchMultiples('HIP 91262'), []);
+  assert.equal(multipleFor('HIP 32349'), undefined);
 });
 
 test('multiple-star searches find the system and planet by canonical name or host alias', () => {
