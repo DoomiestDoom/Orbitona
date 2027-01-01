@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { STARS, searchStars } from '../src/engine/stars.ts';
-import { MULTIPLES, searchMultiples } from '../src/engine/multipleSystems.ts';
+import { MULTIPLES, planetHosts, searchMultiples } from '../src/engine/multipleSystems.ts';
 import {
   CATALOG_DATE,
   HOSTS,
@@ -138,6 +138,22 @@ test('star and system searches distinguish blank input from text with no searcha
     for (const query of ['---', ' 星 ']) assert.equal(search(query).length, 0, search.name + ' ' + query);
   }
   assert.equal(searchMultiples('Kepler-16')[0].name, 'Kepler-16');
+});
+
+test('multiple-star searches find the system and planet by canonical name or host alias', () => {
+  for (const [query, system, planet] of [
+    ['Proxima Cen b', 'Alpha Centauri', 'Proxima Cen b'],
+    ['Proxima Centauri b', 'Alpha Centauri', 'Proxima Cen b'],
+    ['HIP 70890 b', 'Alpha Centauri', 'Proxima Cen b'],
+    ['Struve 2398 B c', 'Struve 2398', 'Gl 725 B c'],
+  ]) {
+    const matches = searchMultiples(query);
+    assert.deepEqual(matches.map((m) => m.name), [system], query);
+    const host = planetHosts(matches[0]).find((h) => planetForQuery(h, query));
+    assert.ok(host, query);
+    assert.equal(planetForQuery(host, query).name, planet, query);
+  }
+  assert.deepEqual(searchMultiples('TRAPPIST-1 e'), []);
 });
 
 test('system searches keep decimal identifiers distinct for hosts, planets and multiples', () => {

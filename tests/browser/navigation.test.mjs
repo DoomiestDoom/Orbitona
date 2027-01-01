@@ -856,6 +856,13 @@ offlineTest(
     await page.getByRole('heading', { name: 'TRAPPIST-1 f', exact: true }).waitFor();
     await activate('Find a system');
     await activate('Multiple stars');
+    await systemSearch.fill('Proxima Centauri b');
+    assert.equal(await page.locator('.exo-result').count(), 1);
+    await button('Travel to Proxima Cen b').waitFor();
+    await systemSearch.press('Enter');
+    await page.getByRole('heading', { name: 'Proxima Cen b', exact: true }).waitFor();
+    await activate('Find a system');
+    await activate('Multiple stars');
     await activate('Travel to Kepler-16');
     await page.locator('.mass-center').waitFor();
     await button('Visit Kepler-16 b').waitFor();

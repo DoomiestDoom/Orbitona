@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { circumbinaries } from './circumbinaries.ts';
 import { visualPairs } from './visualPairs.ts';
 import { planetPairs } from './planetPairs.ts';
-import { HOSTS, type Host, type Planet } from './exoplanets.ts';
+import { HOSTS, planetLabels, type Host, type Planet } from './exoplanets.ts';
 import { catalogKey, STARS } from './stars.ts';
 import {
   assembleSystem,
@@ -40,7 +40,7 @@ const index = MULTIPLES.map((data) => {
   for (const name of labels) linked.set(name, data);
   for (const name of Object.keys(data.hosts)) {
     const h = hosts.get(name)!;
-    labels.push(...h.aliases, ...h.planets.map((p) => p.name));
+    labels.push(...h.aliases, ...h.planets.flatMap((p) => planetLabels(h, p)));
   }
   return { data, labels: labels.map(catalogKey) };
 });
