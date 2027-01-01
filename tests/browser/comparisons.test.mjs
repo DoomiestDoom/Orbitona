@@ -265,6 +265,43 @@ offlineTest(
     await activate('Cancel pulse');
     assert.ok(await pulse.evaluate((el) => el.matches(':focus')));
     assert.equal(await signal.getByRole('status').textContent(), 'Distance');
+
+    // Earth and the Moon share a slider tick on this longer route.
+    await to.selectOption({ label: 'Neptune' });
+    const next = button('Next arrival');
+    const previous = button('Previous arrival');
+    const stop = signal.locator('.signal-arrivals [aria-live]');
+    assert.ok(await previous.isDisabled());
+    for (const world of ['Mercury', 'Venus', 'Earth']) {
+      await next.press('Enter');
+      assert.equal(await stop.locator('strong').textContent(), world + ' reached');
+    }
+    assert.equal(await time.inputValue(), '16');
+    await button('Moon, 8 min 12 s, in transit').waitFor();
+    await next.tap();
+    assert.equal(await time.inputValue(), '16');
+    assert.equal(await stop.locator('span').textContent(), '0.996 s after Earth');
+    await button('Moon, 8 min 12 s, reached').waitFor();
+    assert.deepEqual(await endpoints(), ['0', '8']);
+    await previous.press('Space');
+    assert.equal(await stop.locator('strong').textContent(), 'Earth reached');
+    assert.match(await pulse.textContent(), /Resume pulse/);
+
+    // The Moon is less than half a tick from launch when sending from Earth.
+    await from.selectOption({ label: 'Earth' });
+    assert.equal(await stop.textContent(), '');
+    await next.press('Enter');
+    assert.equal(await time.inputValue(), '0');
+    assert.equal(await stop.locator('strong').textContent(), 'Moon reached');
+    await time.press('Home');
+    assert.equal(await time.getAttribute('aria-valuetext'), '0.00 s, Outbound, 0 of 9 reached');
+
+    await page.emulateMedia({ forcedColors: 'active' });
+    await to.selectOption({ label: 'Sun' });
+    await signal.getByRole('button', { name: /^One way/ }).press('Enter');
+    assert.equal(await stop.locator('strong').textContent(), 'Sun reached');
+    assert.match(await stop.locator('.signal-world').evaluate((el) => getComputedStyle(el).backgroundImage), /gradient/);
+    await page.emulateMedia({ forcedColors: 'none' });
     await activate('Close panel');
     await page.locator('.inspect h2').filter({ hasText: 'Saturn' }).waitFor();
     await activate('Close panel');

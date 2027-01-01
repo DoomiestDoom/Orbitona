@@ -54,6 +54,35 @@ export function formatDelay(seconds: number) {
   );
 }
 
+// Compare the original times, even when two arrivals share a slider step
+// or a rounded clock reading. Light keeps spreading until the echo returns.
+export function pulseArrivals(targets: readonly (SolarReading & { km: number })[], oneWay: number, elapsed: number) {
+  type Arrival = { time: number; bodies: SolarReading[] };
+  let previous: Arrival | undefined;
+  let current: Arrival | undefined;
+  let next: Arrival | undefined;
+  for (const body of targets) {
+    const time = lightSeconds(body.km);
+    if (time > 2 * oneWay) continue;
+    if (time < elapsed) {
+      if (!previous || time > previous.time) previous = { time, bodies: [] };
+      if (time === previous.time) previous.bodies.push(body);
+    } else if (time > elapsed) {
+      if (!next || time < next.time) next = { time, bodies: [] };
+      if (time === next.time) next.bodies.push(body);
+    } else {
+      current ??= { time, bodies: [] };
+      current.bodies.push(body);
+    }
+  }
+  return { previous, current, next };
+}
+
+export function formatArrivalGap(seconds: number) {
+  if (seconds < 0.001) return 'under 0.001 s';
+  return seconds < 10 ? seconds.toFixed(3) + ' s' : formatDelay(seconds);
+}
+
 // Each slider step spans 1/1000 of the round trip. Round before splitting
 // minutes so the clock carries into the next minute instead of showing 60 s.
 export function formatPulseElapsed(elapsed: number, duration: number) {

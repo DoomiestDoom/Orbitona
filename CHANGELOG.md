@@ -1,5 +1,13 @@
 # Orbitona changelog
 
+## 2027-01-01
+
+- **Experiments → Light travel time** lets you pause at each arrival.
+  Try **Reset system**, send from the **Sun** to **Earth** and tap
+  **One way**. The right arrow takes you to the Moon just 0.996 seconds
+  later. Tap again to see sunlight reach Mars while Earth's reply travels
+  back to the Sun.
+
 ## 2026-12-31
 
 - **Experiments → Gravity drop** lets you pause both balls at **Half time**

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Vector3 } from 'three';
 import {
-  formatDelay, formatPulseElapsed, lightSeconds, pulseAt, pulseRate, signalRoute, solarReadings,
+  formatArrivalGap, formatDelay, formatPulseElapsed, lightSeconds, pulseArrivals, pulseAt, pulseRate, signalRoute, solarReadings,
 } from '../src/engine/lightTime.ts';
 import { KM_PER_UNIT, solarBodies } from '../src/engine/solar.ts';
 
@@ -157,4 +157,62 @@ test('Reset sunlight reaches Earth just under one second before the Moon', () =>
   assert.ok(moon - arrival > 0.99 && moon - arrival < 1);
   const at = (time) => pulseAt(targets, arrival, time).reached;
   assert.deepEqual([arrival, arrival + 0.99, arrival + 1, 2 * arrival].map(at), [3, 3, 4, 5]);
+});
+
+test('arrival jumps separate a shared slider tick and stop at the last world reached by the echo', () => {
+  const rows = solarReadings(solarBodies().map((b, i) => ({ ...b, id: i + 1 })));
+  const { targets, target } = signalRoute(rows, 0, 8);
+  const oneWay = lightSeconds(target.km);
+  const at = (time) => pulseArrivals(targets, oneWay, time);
+  const earth = lightSeconds(targets.find((b) => b.name === 'Earth').km);
+  const moon = lightSeconds(targets.find((b) => b.name === 'Moon').km);
+  assert.equal(Math.round(500 * earth / oneWay), 16);
+  assert.equal(Math.round(500 * moon / oneWay), 16);
+  assert.equal(at(earth).next.time, moon);
+  assert.equal(at(moon).previous.time, earth);
+  assert.equal(formatArrivalGap(moon - earth), '0.996 s');
+  assert.equal(formatArrivalGap(0.0003), 'under 0.001 s');
+  const route = (elapsed) => pulseArrivals(targets, earth, elapsed);
+  assert.equal(route(earth).next.time, moon);
+  const mars = route(moon).next.time;
+  assert.equal(route(mars).current.bodies[0].name, 'Mars');
+  assert.equal(pulseAt(targets, earth, mars).phase, 'back');
+  assert.equal(route(mars).next, undefined);
+  assert.equal(route(2 * earth).previous.time, mars);
+});
+
+test('arrival steps group only exact ties and include arrivals at the instant of the echo', () => {
+  const targets = [5, 2, 1, 2, 2.0001, 4].map((time, id) => ({ id, km: time * 299792.458 }));
+  const at = (time) => pulseArrivals(targets, 2, time);
+  const tied = at(2).current;
+  assert.deepEqual(tied.bodies.map((b) => b.id), [1, 3]);
+  assert.deepEqual(at(1).next, tied);
+  assert.deepEqual(at(2.00005).previous, tied);
+  assert.equal(at(2.00005).current, undefined);
+  assert.equal(at(2).next.bodies[0].id, 4);
+  assert.equal(at(2.0002).next.time, 4);
+  assert.equal(at(4).current.bodies[0].id, 5);
+  assert.equal(at(4).next, undefined);
+});
+
+test('arrival arrows traverse every reference route in both directions in order of reception', () => {
+  const rows = solarReadings(solarBodies().map((b, i) => ({ ...b, id: i + 1 })));
+  for (const a of rows) for (const b of rows) {
+    if (a === b) continue;
+    const { targets, target } = signalRoute(rows, a.index, b.index);
+    const oneWay = lightSeconds(target.km);
+    const at = (time) => pulseArrivals(targets, oneWay, time);
+    const order = targets.filter((t) => t.km <= 2 * target.km).sort((a, b) => a.km - b.km);
+    let stop = at(0);
+    assert.equal(stop.previous, undefined);
+    for (const [i, body] of order.entries()) {
+      const time = stop.next.time;
+      const last = stop.current;
+      stop = at(time);
+      assert.deepEqual(stop.previous, last);
+      assert.deepEqual(stop.current.bodies, [body]);
+      assert.equal(pulseAt(targets, oneWay, time).reached, i + 1);
+    }
+    assert.equal(stop.next, undefined);
+  }
 });

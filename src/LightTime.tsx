@@ -1,6 +1,10 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeftRight, ArrowRight, Check, ChevronRight, CornerDownLeft, Pause, Play, Radio, Send, X } from 'lucide-react';
-import { formatDelay, formatPulseElapsed, lightSeconds, pulseAt, pulseRate, signalRoute } from './engine/lightTime';
+import {
+  ArrowLeftRight, ArrowRight, Check, ChevronLeft, ChevronRight, CornerDownLeft, Pause, Play, Radio, Send, X,
+} from 'lucide-react';
+import {
+  formatArrivalGap, formatDelay, formatPulseElapsed, lightSeconds, pulseArrivals, pulseAt, pulseRate, signalRoute,
+} from './engine/lightTime';
 import { solarMap } from './engine/surfaceMaps';
 import type { SolarReading } from './types';
 import './lightTime.css';
@@ -12,7 +16,7 @@ export function LightTimeLink({ km, open, describe }: { km?: number; open: () =>
     <button className="light-link" aria-label={describe ? 'Light travel time' : undefined} onClick={open}>
       <Radio aria-hidden="true" />
       {describe ? (
-        <span>Light travel time<small>Send a pulse and compare arrival times.</small></span>
+        <span>Light travel time<small>Send a pulse and step through its arrivals.</small></span>
       ) : km === undefined ? 'Light travel time' : 'Light from Earth'}
       {km !== undefined && <span className="light-delay">{formatDelay(lightSeconds(km))}</span>}
       <ChevronRight aria-hidden="true" />
@@ -34,6 +38,50 @@ export const World = memo(function World({ index }: { index: number }) {
 
 type Route = NonNullable<ReturnType<typeof signalRoute>>;
 type Flight = { route: Route; elapsed: number; playing: boolean };
+
+const names = (bodies: SolarReading[]) => bodies.map((body) => body.name).join(' & ');
+
+function ArrivalSteps({ route, elapsed, seek }: {
+  route: Route;
+  elapsed: number;
+  seek: (time: number) => void;
+}) {
+  const { previous, current, next } = pulseArrivals(route.targets, lightSeconds(route.target.km), elapsed);
+  // The selected destination always receives the signal within the trip.
+  const shown = current ?? next ?? previous!;
+  const label = names(shown.bodies);
+  const detail = current && previous
+    ? formatArrivalGap(current.time - previous.time) + ' after ' + names(previous.bodies)
+    : formatArrivalGap(shown.time) + ' from launch';
+  const caption = (
+    <>
+      <strong>
+        <World index={shown.bodies[0].index} />
+        {current ? label + ' reached' : (next ? 'Next arrival · ' : 'Last arrival · ') + label}
+      </strong>
+      <span>{detail}</span>
+    </>
+  );
+  return (
+    <div className="signal-arrivals" role="group" aria-label="Pause at a one-way arrival">
+      <button
+        aria-label="Previous arrival" aria-disabled={!previous}
+        title={previous ? 'Previous arrival · ' + names(previous.bodies) : 'No earlier arrival'}
+        onClick={() => { if (previous) seek(previous.time); }}
+      ><ChevronLeft aria-hidden="true" /></button>
+      <div>
+        {/* Announce a stop, never the continuously changing live distances. */}
+        <div aria-live="polite" aria-atomic="true">{current && caption}</div>
+        {!current && caption}
+      </div>
+      <button
+        aria-label="Next arrival" aria-disabled={!next}
+        title={next ? 'Next arrival · ' + names(next.bodies) : 'No later arrival before the echo'}
+        onClick={() => { if (next) seek(next.time); }}
+      ><ChevronRight aria-hidden="true" /></button>
+    </div>
+  );
+}
 
 function Pulse({ live, sendTo }: { live: Route; sendTo: (to: number) => void }) {
   // Use one snapshot for the diagram and every row, even if the Solar
@@ -94,6 +142,7 @@ function Pulse({ live, sendTo }: { live: Route; sendTo: (to: number) => void }) 
 
   const arrivals = reached + ' of ' + targets.length + ' reached';
   const elapsedText = formatPulseElapsed(elapsed, duration);
+  const step = Math.round(1000 * elapsed / duration);
   // Keep the track still when the elapsed time gains minutes or hours.
   const clockWidth = duration >= 3600 ? 15 : duration >= 1000 ? 11 : duration >= 10 ? 13 : 8;
   return (
@@ -120,14 +169,26 @@ function Pulse({ live, sendTo }: { live: Route; sendTo: (to: number) => void }) 
             <b>{formatDelay(duration)}</b>
           </button>
         </div>
+        <ArrivalSteps route={route} elapsed={elapsed} seek={seek} />
         <div className="signal-time">
           <span style={{ minWidth: clockWidth + 'ch' }}>{elapsedText}</span>
           <input
             type="range" min={0} max={1000} step={1}
             aria-label="Pulse elapsed time"
             aria-valuetext={[elapsedText, message, arrivals].join(', ')}
-            value={Math.round(1000 * elapsed / duration)}
+            value={step}
             onPointerDown={() => seek(elapsed)}
+            onKeyDown={(e) => {
+              // An exact arrival can round to the first or last tick. The
+              // native slider then won't fire a change at that endpoint.
+              if (e.key === 'Home' || (step === 0 && ['ArrowLeft', 'ArrowDown'].includes(e.key))) {
+                e.preventDefault();
+                seek(0);
+              } else if (e.key === 'End' || (step === 1000 && ['ArrowRight', 'ArrowUp'].includes(e.key))) {
+                e.preventDefault();
+                seek(duration);
+              }
+            }}
             onChange={(e) => seek(Number(e.target.value) / 1000 * duration)}
           />
         </div>
@@ -157,7 +218,7 @@ function Pulse({ live, sendTo }: { live: Route; sendTo: (to: number) => void }) 
           )}
         </div>
       </div>
-      <p className="note">All signals leave together. Distances stay fixed. One way pauses at the instant reply.</p>
+      <p className="note">All signals leave together. Distances stay fixed. Use the arrows to pause at each arrival.</p>
       <h3>
         One way from {origin.name === 'Sun' || origin.name === 'Moon' ? 'the ' : ''}{origin.name}
         {flight && <span>{arrivals}</span>}

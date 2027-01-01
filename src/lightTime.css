@@ -139,6 +139,7 @@
   margin-top: 10px;
 }
 .signal-jumps button,
+.signal-arrivals button,
 .signal-actions .signal-cancel {
   background: #82daff0d;
   border: 1px solid var(--rule);
@@ -164,6 +165,41 @@
 }
 .signal-jumps b {
   font: 500 13px var(--mono);
+}
+.signal-arrivals {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) 38px;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  text-align: center;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.signal-arrivals button {
+  display: grid;
+  place-items: center;
+  height: 38px;
+}
+.signal-arrivals [aria-disabled='true'] {
+  opacity: .4;
+  cursor: default;
+}
+.signal-arrivals strong {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+  font-weight: 650;
+}
+.signal-arrivals [aria-live] strong {
+  color: #95edce;
+}
+.signal-arrivals span {
+  color: var(--dim);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
 }
 .signal-time,
 .signal-actions,
@@ -295,6 +331,7 @@
   .light-link:hover,
   .signal-endpoints button:hover,
   .signal-jumps button:hover,
+  .signal-arrivals button:hover[aria-disabled='false'],
   .signal-actions .signal-cancel:hover,
   .signal-targets button:hover {
     background: #e3eeff14;
@@ -308,6 +345,16 @@
   }
 }
 @media (forced-colors: active) {
+  /* The Sun uses a gradient instead of a surface map. */
+  .light-panel .signal-world[data-world='0'] {
+    forced-color-adjust: none;
+    outline: 1px solid CanvasText;
+    box-shadow: none;
+  }
+  .signal-arrivals [aria-disabled='true'] {
+    color: GrayText;
+    opacity: 1;
+  }
   .signal-targets svg {
     stroke: ButtonText;
     stroke-width: 3;

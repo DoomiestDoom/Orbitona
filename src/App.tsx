@@ -822,7 +822,7 @@ export default function App() {
             <IconButton
               label="Experiments"
               step={9}
-              guide="Try Gravity drop at 10 m. Choose Half time under Earth. Has the ball fallen 5 m yet? Tap Half height to check. Or compare sizes and spin. In the Solar System, open Light travel time and send from the Sun to Earth. Compare One way with Round trip."
+              guide="Try Gravity drop at 10 m. Compare Half time and Half height on Earth, or explore sizes and spin. In Light travel time, send from the Sun to Earth. Tap One way, then use the arrival arrows to find the Moon. Who else gets sunlight before the Round trip ends?"
               active={experiments}
               click={() => toggle('experiments')}
             >

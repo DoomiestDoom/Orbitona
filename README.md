@@ -670,8 +670,16 @@ pulse. Longer trips play at the speed shown on the button.
 Try **Reset system**, then send from the **Sun** to **Earth**. Choose
 **One way** to pause when Earth replies, 8 min 11 s after launch.
 Check marks show that Mercury, Venus and Earth have received sunlight.
-The Moon receives it about a second after Earth. Choose **Round trip** to
-jump to the echo at 16 min 21 s. By then Mars has received sunlight too.
+Tap the right arrow beside **Earth reached** to pause at the Moon,
+0.996 seconds later. Tap again to see sunlight reach Mars while Earth's
+reply heads back to the Sun. **Round trip** jumps to the echo at 16 min 21 s.
+
+The arrival arrows step backward and forward through the worlds reached
+by the time the echo returns. Each stop shows the gap since the previous
+arrival, measured from the original launch for the first world. Times
+use the unrounded distances, so even when Earth and the Moon share one
+slider tick on a trip from the Sun to Neptune, you can visit each arrival
+separately. Simultaneous arrivals share a stop.
 
 Use **Pause pulse** or drag the time slider to stop anywhere along the
 trip. With the slider focused, the arrow keys step through the trip and

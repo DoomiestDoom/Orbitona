@@ -447,7 +447,7 @@ async function checkGuide(page, button, activate) {
     }
     if (step.name === 'Experiments') {
       assert.match(await guide.locator('#guide-description').textContent(), /Gravity drop.*Half time.*Half height/);
-      assert.match(await guide.locator('#guide-description').textContent(), /Light travel time.*Sun to Earth.*One way.*Round trip/);
+      assert.match(await guide.locator('#guide-description').textContent(), /Light travel time.*Sun to Earth.*One way.*arrival arrows.*Moon.*Round trip/);
     }
     if (step.name === 'Playback speed') {
       assert.match(await guide.locator('#guide-description').textContent(), /Watch Sun evolve.*Min gap.*Peak/);
