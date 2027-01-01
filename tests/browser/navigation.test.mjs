@@ -612,6 +612,16 @@ offlineTest(
     assert.match(await objects.first().textContent(), /^gam Cep b/);
     await queryBox.fill('γ Cephei B');
     assert.match(await objects.first().textContent(), /^Gamma Cephei B/);
+    await objectType.selectOption('Systems');
+    await queryBox.fill('HIP 32349');
+    assert.equal(await objects.count(), 1);
+    assert.match(await objects.textContent(), /^Sirius.*2 stars/);
+    await queryBox.fill('HIP 7751');
+    assert.equal(await objects.count(), 2);
+    assert.match(await objects.first().textContent(), /^p Eridani.*2 stars/);
+    assert.match(await objects.last().textContent(), /^HD 330075 system/);
+    await objectType.selectOption('All');
+    assert.match(await objects.first().textContent(), /^p Eridani B/);
     await queryBox.fill('dwarf planets');
     assert.equal(await objects.count(), 5);
     await objectType.selectOption('Asteroids');

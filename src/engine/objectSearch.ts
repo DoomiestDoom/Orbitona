@@ -95,6 +95,7 @@ function componentNames() {
 function buildIndex() {
   const entries: { row: ObjectResult; title: string; aliases: string[]; context: string }[] = [];
   const primaryAliases = new Map<string, string[]>();
+  const systemAliases = new Map<string, string[]>();
   const solar = new Map<number, { destination: TourDestination; aliases: string[]; context: string }>();
   const add = (row: ObjectResult, aliases: string[] = [], context = '') => {
     const entry = {
@@ -187,7 +188,7 @@ function buildIndex() {
     const hosts = planetHosts(system);
     const count = hosts.reduce((sum, h) => sum + h.planets.length, 0);
     const title = system.name;
-    add(
+    const entry = add(
       {
         id: 'system/' + title,
         title,
@@ -202,6 +203,9 @@ function buildIndex() {
         ...hosts.flatMap((h) => [h.name, ...h.aliases]),
       ],
     );
+    // Only the Systems filter should turn a member's name or sky ID into an overview match.
+    const members = system.stars.flatMap(({ name }) => [name, ...(components.get(name) ?? [])]);
+    systemAliases.set(entry.row.id, [...entry.aliases, ...members.map(catalogKey)]);
   }
   add(
     {
@@ -230,7 +234,7 @@ function buildIndex() {
     detail: 'Solar System · Kuiper belt & TNOs',
     subject: { kind: 'catalog', focus: { group: 'kuiper' } },
   });
-  return { entries, solar, primaryAliases };
+  return { entries, solar, primaryAliases, systemAliases };
 }
 
 function planetCount(n: number) {
@@ -340,7 +344,7 @@ export function searchObjects(
     );
     return featured.flatMap((id) => rows.get(id) ?? []);
   }
-  for (const { row, title, aliases, context } of index.entries) {
+  for (const { row, title, aliases: baseAliases, context } of index.entries) {
     if (replaced.size && replaced.has(row.id)) continue;
     if (category !== 'All' && row.category !== category) continue;
     if (selectedType || queryType) {
@@ -354,6 +358,7 @@ export function searchObjects(
         continue;
       }
     }
+    const aliases = category === 'Systems' ? index.systemAliases.get(row.id) ?? baseAliases : baseAliases;
     if (!term || raw === row.title) buckets[0].push(row);
     else if (title === term) buckets[1].push(row);
     else if (aliases.includes(aliasTerm) || (moonParent && row.subject.kind === 'moon' && context === moonParent)) {

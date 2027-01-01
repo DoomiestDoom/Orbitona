@@ -134,6 +134,23 @@ test('alternate designations resolve across minor planet, moon, sky and planetar
   assert.equal(objectTarget(searchObjects('TRAPPIST-1 e')[0]).focus.name, 'TRAPPIST-1 e');
 });
 
+test('the Systems filter finds a multiple by its member names and sky catalog IDs', () => {
+  const systems = (query) => searchObjects(query, 'Systems').map((row) => row.id);
+  for (const [query, system] of [
+    ['HIP 32349', 'Sirius'], ['GJ 244B', 'Sirius'], ['α Cen B', 'Alpha Centauri'],
+    ['Gliese 473B', 'Wolf 424'], ['Kepler-16 B', 'Kepler-16'],
+  ]) {
+    assert.deepEqual(systems(query), ['system/' + system], query);
+  }
+  assert.ok(systems('HIP 3234').includes('system/Sirius'));
+  assert.deepEqual(systems('HIP 7751'), ['system/p Eridani', 'system/HD 330075']);
+  assert.equal(objectTarget(searchObjects('HIP 7751', 'Systems')[0]).focus, null);
+  assert.deepEqual(systems('HIP 91262'), []);
+  for (const filter of ['All', 'Stars']) {
+    assert.deepEqual(searchObjects('HIP 32349', filter).map((row) => row.id), ['component/Sirius A']);
+  }
+});
+
 test('a primary designation can identify an unnamed companion without repeating the host', () => {
   const ids = (query, filter) => searchObjects(query, filter).map((row) => row.id);
   const companion = ['moon/48639/Companion'];
