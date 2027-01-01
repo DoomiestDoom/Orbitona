@@ -227,17 +227,20 @@ export function searchSizes(query: string, kind?: Filter): SizeBody[] {
     };
   });
   const suffix = catalogSuffix(raw);
-  const matches = Array.from({ length: 7 }, () => [] as SizeBody[]);
+  const hip = /^\d+$/.test(term) ? 'hip' + term : undefined;
+  const matches = Array.from({ length: 8 }, () => [] as SizeBody[]);
   for (const { body, name, aliases, primaryAliases } of search) {
     if (!matchesKind(body, kind)) continue;
     // Kepler-16 b is a planet, Kepler-16 B a star. Keep both searchable.
     if (name === term) matches[suffix === body.name.at(-1) ? 0 : 1].push(body);
     else if (aliases.includes(term)) matches[2].push(body);
-    else if (!exactMpc && name.startsWith(term)) matches[3].push(body);
-    else if (!exactMpc && aliases.some((alias) => alias.startsWith(term))) matches[4].push(body);
-    else if (!exactMpc && (name.includes(term) || aliases.some((alias) => alias.includes(term)))) matches[5].push(body);
+    // A bare HIP number outranks fragments, but an exact minor planet number still comes first.
+    else if (hip && body.kind === 'star' && (name === hip || aliases.includes(hip))) matches[3].push(body);
+    else if (!exactMpc && name.startsWith(term)) matches[4].push(body);
+    else if (!exactMpc && aliases.some((alias) => alias.startsWith(term))) matches[5].push(body);
+    else if (!exactMpc && (name.includes(term) || aliases.some((alias) => alias.includes(term)))) matches[6].push(body);
     // Match a primary’s full designation only after the moon’s own names and aliases.
-    else if (primaryAliases?.includes(term)) matches[6].push(body);
+    else if (primaryAliases?.includes(term)) matches[7].push(body);
   }
   return matches.flat();
 }

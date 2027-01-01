@@ -59,6 +59,8 @@ offlineTest(
     await closest.tap();
     assert.match(await page.locator('#size-reference').textContent(), /Sirius B/);
     await search.press('Escape');
+    await choose(secondBody, '1086');
+    assert.match(await secondBody.textContent(), /23 Andromedae/);
     await choose(secondBody, 'Earth Moon');
     assert.match(await secondBody.textContent(), /Moon/);
     await choose(secondBody, 'Jupiter');

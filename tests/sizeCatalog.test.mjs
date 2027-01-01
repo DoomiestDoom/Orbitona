@@ -183,6 +183,17 @@ test('exact primary designations find eligible moons after direct size matches',
   }
 });
 
+test('bare HIP numbers rank ahead of fragments but after exact minor planet numbers', () => {
+  const names = (query, kind) => searchSizes(query, kind).map((body) => body.name);
+  assert.deepEqual(names('1086').slice(0, 2), ['23 Andromedae', '20 Pegasi']);
+  assert.equal(names('１０８６', 'star')[0], '23 Andromedae');
+  assert.equal(names('HIP 1086')[0], '23 Andromedae');
+  assert.equal(names('50', 'star')[0], 'HIP 50');
+  assert.deepEqual(names('50').slice(0, 2), ['Virginia', 'HIP 50']);
+  assert.deepEqual(names('MPC 50'), ['Virginia']);
+  assert.equal(names('50', 'main')[0], 'Virginia');
+});
+
 test('size search distinguishes GJ 34.1 from GJ 341 and its planet', () => {
   const names = (query) => searchSizes(query).map((body) => body.name);
   assert.deepEqual(names('GJ 34.1'), ['64 Piscium']);
