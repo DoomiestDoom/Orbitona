@@ -182,11 +182,26 @@ async function checkStarFinder(page, button, activate) {
   await activate('More results');
   assert.equal(await rows.count(), 80);
   assert.ok(await rows.nth(30).evaluate((el) => document.activeElement === el));
+
+  const more = button('More results');
+  const scrollTop = () => finder.locator('.star-results').evaluate((el) => el.scrollTop);
+  await more.focus();
+  const before = await scrollTop();
+  await more.tap();
+  assert.equal(await rows.count(), 130);
+  assert.ok(await more.evaluate((el) => el.matches(':focus')));
+  assert.equal(await scrollTop(), before);
+  await more.press('Space');
+  assert.equal(await rows.count(), 180);
+  assert.ok(await rows.nth(130).evaluate((el) => el.matches(':focus')));
+  await page.keyboard.press('Tab');
+  assert.ok(await rows.nth(131).evaluate((el) => el.matches(':focus')));
+
   await activate('Brightest');
   assert.equal(await rows.count(), 30);
   assert.equal(await first.locator('b').textContent(), 'Sirius');
   assert.match(await first.textContent(), /-1\.46 mag/);
-  assert.equal(await finder.locator('.star-results').evaluate((el) => el.scrollTop), 0);
+  assert.equal(await scrollTop(), 0);
   await search.fill('Orion');
   assert.equal(await first.locator('b').textContent(), 'Rigel');
   await activate('Nearest');

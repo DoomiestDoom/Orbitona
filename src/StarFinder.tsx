@@ -19,7 +19,7 @@ import { useFinderBackdrop } from './useFinderBackdrop';
 const distance = (s: Star) =>
   s.distanceLy === null ? 'Unknown' : Number(s.distanceLy.toPrecision(3)).toLocaleString('en-US') + ' ly';
 const count = STARS.length.toLocaleString('en-US');
-const firstPage = 30;
+const firstPage = { limit: 30, focusIndex: -1 };
 const nextPage = 50;
 
 function systemLabel(star: Star) {
@@ -50,7 +50,7 @@ export function StarFinder({
   const choices = reference ? pairOrders : starOrders;
   const order = choices[sort];
   const title = reference ? 'Compare with ' + reference.name : 'Find a star';
-  const [limit, setLimit] = useState(firstPage);
+  const [{ limit, focusIndex }, setPage] = useState(firstPage);
   const stars = useMemo(
     () =>
       reference ? compareStars(reference, value, pairOrders[sort]) : browseStars(value, starOrders[sort]),
@@ -113,7 +113,7 @@ export function StarFinder({
             value={value}
             onChange={(e) => {
               setValue(e.target.value);
-              setLimit(firstPage);
+              setPage(firstPage);
             }}
             onKeyDown={(e) => {
               if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
@@ -132,7 +132,7 @@ export function StarFinder({
               onClick={() => {
                 if (order === choice) return;
                 setSort(i);
-                setLimit(firstPage);
+                setPage(firstPage);
               }}
             >
               {choice === 'Highlights' && value.trim() ? 'Best match' : choice}
@@ -164,7 +164,7 @@ export function StarFinder({
               <button
                 className="star-result"
                 key={s.id}
-                autoFocus={limit > firstPage && i === limit - nextPage}
+                autoFocus={i === focusIndex}
                 onClick={() => select(s)}
               >
                 <span className="star-name">
@@ -189,7 +189,18 @@ export function StarFinder({
             );
           })}
           {stars.length > limit && (
-            <button onClick={() => setLimit((l) => l + nextPage)}>More results</button>
+            <button
+              onClick={(e) => {
+                // Resume keyboard navigation at the first new star without moving focus on taps.
+                const focusNew = e.detail === 0;
+                setPage(({ limit }) => ({
+                  limit: limit + nextPage,
+                  focusIndex: focusNew ? limit : -1,
+                }));
+              }}
+            >
+              More results
+            </button>
           )}
           {!stars.length && (
             <p>
