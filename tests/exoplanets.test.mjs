@@ -7,6 +7,7 @@ import {
   HOSTS,
   hostForStar,
   planetForQuery,
+  searchHostMatches,
   searchHosts,
   starForHost,
 } from '../src/engine/exoplanets.ts';
@@ -138,6 +139,20 @@ test('star and system searches distinguish blank input from text with no searcha
     for (const query of ['---', ' 星 ']) assert.equal(search(query).length, 0, search.name + ' ' + query);
   }
   assert.equal(searchMultiples('Kepler-16')[0].name, 'Kepler-16');
+});
+
+test('system search ranks complete HIP numbers ahead of fragments and reports exact matches', () => {
+  assert.deepEqual(searchHosts('21152').slice(0, 2).map((h) => h.name), ['HIP 21152', 'CoRoT-31']);
+  for (const [query, name] of [
+    ['７０８９０', 'Proxima Cen'], ['HIP 70890', 'Proxima Cen'],
+    ['HIP 70890 b', 'Proxima Cen'], ['91772', 'Gl 725 B'],
+  ]) {
+    const { hosts, hasExact } = searchHostMatches(query);
+    assert.equal(hasExact, true, query);
+    assert.equal(hosts[0].name, name, query);
+  }
+  assert.equal(searchHosts('2115')[0].name, 'CoRoT-31');
+  for (const query of ['2115', '', '---']) assert.equal(searchHostMatches(query).hasExact, false, query);
 });
 
 test('multiple-star searches recognize sky catalog aliases without changing system links', () => {

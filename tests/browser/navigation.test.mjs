@@ -799,6 +799,10 @@ offlineTest(
     assert.equal(await page.locator('.exo-result').count(), 0);
     await systemSearch.press('Enter');
     assert.ok(await systemSearch.isVisible());
+    await systemSearch.fill('21152');
+    await systemSearch.press('Enter');
+    await page.locator('.exo-title').getByRole('heading', { name: 'HIP 21152', exact: true }).waitFor();
+    await activate('Find a system');
     for (const target of ['55 Cnc B', '55 Cnc b']) {
       await checkComposingEscape(page, systemSearch, target);
       await page.locator('.exo-result').first().and(button('Travel to ' + target)).waitFor();
@@ -835,6 +839,7 @@ offlineTest(
 
     await activate('Find a system');
     for (const [query, target] of [
+      ['70890', 'Proxima Cen'], ['91772', 'Gl 725 B'],
       ['τ Ceti', 'tau Cet'], ['α Centauri C', 'Proxima Cen'],
       ['HIP 7751', 'p Eridani'], ['β Pic b', 'bet Pic b'],
     ]) {

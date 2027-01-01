@@ -253,14 +253,20 @@ const index = HOSTS.map((host) => {
 
 /** Return hosts, including when the search text names one of their planets. */
 export function searchHosts(query: string): Host[] {
+  return searchHostMatches(query).hosts;
+}
+
+export function searchHostMatches(query: string) {
   const term = catalogKey(query);
-  if (!term) return query.trim() ? [] : HOSTS;
+  if (!term) return { hosts: query.trim() ? [] : HOSTS, hasExact: false };
+  // Recognize a complete HIP number without promoting shorter fragments to prefix matches.
+  const hip = /^\d+$/.test(term) ? 'hip' + term : undefined;
   const exact: Host[] = [],
     prefix: Host[] = [],
     partial: Host[] = [];
   for (let i = 0; i < index.length; i++) {
     const labels = index[i];
-    if (labels.includes(term)) exact.push(HOSTS[i]);
+    if (labels.includes(term) || (hip && labels.includes(hip))) exact.push(HOSTS[i]);
     else if (labels.some((label) => label.startsWith(term))) prefix.push(HOSTS[i]);
     else if (labels.some((label) => label.includes(term))) partial.push(HOSTS[i]);
   }
@@ -271,5 +277,5 @@ export function searchHosts(query: string): Host[] {
     const matchesSuffix = (host: Host) => (planetForQuery(host, query) ?? host).name.at(-1) === suffix;
     exact.sort((a, b) => Number(matchesSuffix(b)) - Number(matchesSuffix(a)));
   }
-  return exact.concat(prefix, partial);
+  return { hosts: exact.concat(prefix, partial), hasExact: exact.length > 0 };
 }

@@ -25,11 +25,12 @@ import {
   CATALOG_DATE,
   HOSTS,
   planetForQuery,
+  searchHostMatches,
   searchHosts,
   type Host,
   type Planet,
 } from './engine/exoplanets';
-import { browseStars, catalogKey, STARS } from './engine/stars';
+import { browseStars, STARS } from './engine/stars';
 import {
   SYSTEM_EPOCH_JD,
   destination,
@@ -158,19 +159,13 @@ export function SystemFinder({
       featured.splice(2, 0, ...searchMultiples('Alpha Centauri').slice(0, 1).map(multipleDestination));
       return featured;
     }
-    const found = (q ? searchHosts(q) : HOSTS).map(destination);
+    const { hosts, hasExact } = searchHostMatches(q);
+    const found = hosts.map(destination);
     if (q && mode === 'Highlights') {
-      const term = catalogKey(q);
       const extra = searchMultiples(q)
         .map(multipleDestination)
         .filter((d) => !found.some((x) => x.host.name === d.host.name));
-      if (
-        found.length &&
-        (planetForQuery(found[0].host, q) ||
-          [found[0].host.name, ...found[0].host.aliases].some((s) => catalogKey(s) === term))
-      )
-        return [...found, ...extra];
-      return [...extra, ...found];
+      return hasExact ? [...found, ...extra] : [...extra, ...found];
     }
     if (mode === 'Nearest')
       return found.filter((d) => lengthLy(d)! > 0).sort((a, b) => lengthLy(a)! - lengthLy(b)!);
