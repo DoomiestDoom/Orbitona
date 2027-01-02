@@ -154,6 +154,9 @@ offlineTest(
     await signal.getByText('Outbound').waitFor();
     await page.locator('.signal-targets button').filter({ hasText: 'Moon' }).tap();
     assert.deepEqual(await times.allTextContents(), ['1.20 s', '2.41 s']);
+    // Selecting a destination focuses the new launch button on the next frame.
+    // Let that finish before sending keys to the slider.
+    await signal.locator('.primary:focus').waitFor();
     // Each step of the Earth–Moon round trip takes about 2.4 milliseconds.
     const time = signal.getByRole('slider', { name: 'Pulse elapsed time' });
     await time.press('Home');
