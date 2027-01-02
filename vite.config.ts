@@ -6,6 +6,7 @@ export default defineConfig({
   plugins: [react()],
   build: {
     rollupOptions: {
+      input: ['index.html', 'guide/index.html', 'privacy/index.html'],
       output: {
         manualChunks(id) {
           if (id.includes('/planetEpochs.bin')) return 'epochs';

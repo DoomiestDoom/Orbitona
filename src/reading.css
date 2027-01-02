@@ -1,0 +1,143 @@
+@import '@fontsource-variable/plus-jakarta-sans';
+@import '@fontsource-variable/space-grotesk';
+
+:root {
+  color-scheme: dark;
+  --ink: #f2f5fc;
+  --muted: #aab5c8;
+  --amber: #ffbb73;
+  --rule: #bbcdef30;
+  --display: 'Space Grotesk Variable', system-ui, sans-serif;
+  background: #04070d;
+  color: #c3ccdc;
+  font: 480 16px/1.75 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+}
+body {
+  margin: auto;
+  width: min(100% - 36px, 1000px);
+}
+a {
+  color: var(--amber);
+  text-underline-offset: .22em;
+}
+a:hover { color: white; }
+a:focus-visible { outline: 2px solid var(--amber); outline-offset: 5px; }
+header, footer, .brand, .launch {
+  display: flex;
+  align-items: center;
+}
+header, footer {
+  gap: 16px 24px;
+  font-size: 14px;
+  font-weight: 600;
+}
+header {
+  justify-content: space-between;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.brand {
+  gap: 10px;
+  font: 700 19px var(--display);
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.launch { gap: 8px; }
+.launch span { font-size: 20px; }
+header a, footer a { text-decoration: none; }
+footer {
+  padding: 30px 0 48px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--rule);
+}
+footer a:first-child { margin-right: auto; }
+footer a:not(:first-child) { color: var(--muted); }
+footer a:hover { text-decoration: underline; }
+h1, h2, strong { color: var(--ink); }
+h1, h2 {
+  font-family: var(--display);
+  letter-spacing: -.045em;
+  text-wrap: balance;
+  margin: 0;
+}
+h1 {
+  font-size: clamp(44px, 7vw, 78px);
+  line-height: 1;
+  font-weight: 600;
+}
+h2 {
+  font-size: clamp(27px, 3.5vw, 36px);
+  line-height: 1.14;
+  font-weight: 550;
+}
+p { margin: 1em 0 0; }
+.cover {
+  display: grid;
+  grid-template-columns: 49% 51%;
+  padding-block: 30px;
+}
+.cover h1 { align-self: end; }
+.cover p { max-width: 420px; font-size: 17px; }
+.cover::before {
+  content: '';
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: center;
+  aspect-ratio: 1.34;
+  /* Show the planet to the right of the wordmark on the share image. */
+  background: url('/orbitona-saturn.jpg') right center / 176% auto no-repeat;
+  mask-image: radial-gradient(ellipse 50% 50%, black 60%, transparent);
+}
+section {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 32%;
+  gap: 7%;
+  border-top: 1px solid var(--rule);
+  padding-block: clamp(36px, 5vw, 64px);
+}
+.topic {
+  color: var(--amber);
+  font: 650 13px/1.5 var(--display);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  margin: 0 0 14px;
+}
+figure { margin: 0; }
+.portrait {
+  aspect-ratio: 8 / 5;
+  border-radius: 16px;
+  background: url('./maps/discoveries.webp') no-repeat;
+  background-size: 400% 600%;
+}
+.moon { background-position: 66.6667% 40%; }
+.jupiter { background-position: 0 60%; }
+.mars { background-position: 0 20%; }
+figcaption {
+  color: var(--muted);
+  text-align: center;
+  margin-top: 10px;
+  font-size: 13px;
+}
+.policy {
+  max-width: 680px;
+  margin: clamp(40px, 8vw, 90px) auto;
+}
+.policy .topic { margin-block: 18px 32px; }
+.policy h2 { margin-top: 1.6em; font-size: 27px; }
+@media (max-width: 720px) {
+  .cover { grid-template-columns: 55% 45%; }
+  .cover h1 { align-self: center; font-size: clamp(24px, 8.1vw, 50px); }
+  .cover p { grid-column: 1 / -1; max-width: none; font-size: 16px; }
+  .cover::before { grid-row: 1; }
+  section { grid-template-columns: 1fr; gap: 24px; }
+  figure { width: min(100%, 320px); margin-inline: auto; }
+}
+@media (max-width: 540px) {
+  .brand { font-size: 14px; gap: 6px; letter-spacing: .14em; }
+  .brand img { width: 28px; height: 28px; }
+  header, footer { font-size: 13px; column-gap: 10px; }
+  .launch { gap: 4px; }
+  footer a:first-child { width: 100%; }
+}

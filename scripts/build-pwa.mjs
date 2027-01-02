@@ -4,12 +4,16 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import settings from '../adsense.json' with { type: 'json' };
+import { adSense } from './adsense.mjs';
 import { appLink, postcardPath } from '../src/engine/postcardShare.ts';
 import { destinationLabel, getTourCatalog } from '../src/engine/tourCatalog.ts';
 
 const web = new URL('../dist/', import.meta.url);
 const index = new URL('index.html', web);
-const html = await readFile(index, 'utf8');
+// A rerun must not duplicate the verification tag or copy it into postcards.
+const clean = (page) => page.replace(/    <meta name="google-adsense-account"[^>]+>\n/, '');
+const html = clean(await readFile(index, 'utf8'));
 const install = `<link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -22,7 +26,15 @@ const install = `<link rel="manifest" href="./manifest.webmanifest" />
       }
     </script>`;
 const shell = html.includes(install) ? html : html.replace('</head>', install + '\n  </head>');
-if (shell !== html) await writeFile(index, shell);
+const { verification, sellers, unit } = adSense(settings);
+const verify = (page) => page.replace('  </head>', '    ' + verification + '\n  </head>');
+await writeFile(index, verify(shell));
+await writeFile(new URL('ads.txt', web), sellers);
+const guide = new URL('guide/index.html', web);
+const article = clean(await readFile(guide, 'utf8'));
+const placement = /<!-- guide-ad -->[\s\S]*?<!-- end guide-ad -->/;
+if (!placement.test(article)) throw new Error('Missing Field Guide ad placement.');
+await writeFile(guide, verify(article).replace(placement, `<!-- guide-ad -->${unit}<!-- end guide-ad -->`));
 
 // Chat crawlers fetch only the path. Give each destination its own HTML,
 // with the same application assets and offline scope as the home page.
@@ -76,8 +88,8 @@ for (const entry of entries) {
   if (!entry.isFile() || entry.name.startsWith('.') || entry.name === 'sw.js') continue;
   const file = pathToFileURL(join(entry.parentPath, entry.name));
   const path = file.href.slice(web.href.length);
-  // Only chat services need the JPEGs. Offline postcards render locally.
-  if (path.startsWith('postcards/')) continue;
+  // Offline postcards render locally. Seller declarations are for crawlers.
+  if (path.startsWith('postcards/') || path === 'ads.txt') continue;
   const digest = createHash('sha256').update(await readFile(file)).digest('base64');
   files[path] = 'sha256-' + digest;
 }

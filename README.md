@@ -1,6 +1,6 @@
 # Orbitona
 
-[Launch Orbitona](https://orbitona.com/) · [Standalone edition](https://orbitona.com/Orbitona.html) · [Changelog](CHANGELOG.md)
+[Launch Orbitona](https://orbitona.com/) · [Field guide](https://orbitona.com/guide/) · [Standalone edition](https://orbitona.com/Orbitona.html) · [Changelog](CHANGELOG.md)
 
 Orbitona is a 3D space explorer and gravity sandbox. Follow a moon, trace the
 planets' paths through the Milky Way, visit exoplanets, or launch a
@@ -37,6 +37,8 @@ view. Tap **Reset view** to restore the default angle for the current screen.
   **Preferences** for sound, the screensaver and installation.
 - Choose the flask for **Experiments** to compare sizes and spin or try a
   gravity drop. In the Solar System, you can also measure light travel time.
+  On the website, **Experiments → Field guide** opens three short activities
+  in a separate tab so your current scene stays open.
 
 The standalone edition also works offline. Save `Orbitona.html` and open it
 in a WebGL 2 browser. It contains the maps, orbit data, renderer and fonts.
@@ -1339,6 +1341,33 @@ only after every suite passes.
 To redeploy the current `main`, select **Run workflow** on the workflow page.
 Check [revision.txt](https://orbitona.com/revision.txt)
 for the commit currently served by Pages.
+
+### AdSense for the field guide
+
+[adsense.json](adsense.json) holds public IDs only. The build uses
+`publisherId` for the [ads.txt declaration](https://orbitona.com/ads.txt)
+and verification tags. Leaving `guideSlot` empty publishes no ad script.
+The simulator, shared postcards, privacy page and standalone edition never
+load AdSense. A configured banner scrolls with the field guide between the
+first two experiments. It skips narrow screens, offline visits and previews.
+
+1. In AdSense, add `orbitona.com` under **Sites**. Choose **Meta tag**,
+   [verify the site and request review](https://support.google.com/adsense/answer/7584263).
+2. Keep **Auto ads** off. Leave automatic ad experiments and
+   [mobile ad size optimization](https://support.google.com/adsense/answer/9139818)
+   off to preserve the placement and size limits.
+3. Review the [privacy policy](https://orbitona.com/privacy/) against the actual
+   site settings. In **Privacy & messaging**, use that URL and publish the
+   relevant messages. For Google's [European regulations message](https://support.google.com/adsense/answer/10961068),
+   include consent, refusal and manage options. Review the
+   [US state options](https://support.google.com/adsense/answer/10961479) too.
+4. Once the site is **Ready** and privacy settings are in place,
+   [create a responsive display unit](https://support.google.com/adsense/answer/9274025).
+   Set `guideSlot` to its quoted numeric `data-ad-slot` value and deploy.
+   Clear it and redeploy to pause the unit without losing verification.
+5. Confirm the applicable consent and withdrawal links appear on the guide.
+   Never click live ads to test them. After building, run
+   `node --test tests/browser/adsense.test.mjs` for a network-isolated check.
 
 ## Verification
 

@@ -5,6 +5,7 @@ import type { EvolutionTarget } from './engine/stellarEvolution';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowDownToLine,
+  BookOpen,
   ChevronDown,
   ChevronRight,
   Check,
@@ -12,6 +13,7 @@ import {
   Clock3,
   Copy,
   Download,
+  ExternalLink,
   FastForward,
   FlaskConical,
   Focus,
@@ -31,6 +33,7 @@ import {
   RotateCcw,
   Save,
   Share2,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Star,
@@ -90,6 +93,19 @@ interface InstallPrompt extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 const offline = location.protocol === 'file:';
+const website = !offline && !location.pathname.endsWith('/Orbitona.html');
+
+function FieldGuideLink() {
+  return (
+    <a className="choice" href="./guide/" target="_blank" rel="noopener noreferrer"
+       aria-label="Field guide" title="Read the field guide in a new tab">
+      <BookOpen />
+      <span>Field guide<small>Three Solar System experiments to try</small></span>
+      <ExternalLink />
+    </a>
+  );
+}
+
 // A fullscreen launch from the home screen has no document.fullscreenElement.
 const fullscreenWindow = window.matchMedia('(display-mode: fullscreen)');
 function speedLabel(speed: number) {
@@ -307,7 +323,7 @@ export default function App() {
       window.removeEventListener('appinstalled', clear);
     };
   }, []);
-  const [menu, setMenu] = useState<Menu>(null);
+  const [menu, setMenu] = useState<Menu>(location.hash === '#experiments' ? 'experiments' : null);
   const systemsButton = useRef<HTMLButtonElement>(null);
   const [finding, setFinding] = useState(false);
   const [discovery, setDiscovery] = useState<{ card?: SharedPostcard; hash?: string }>();
@@ -743,6 +759,7 @@ export default function App() {
         <div className="error surface">
           <h2>3D view unavailable</h2>
           <p>Enable WebGL 2 and hardware acceleration in your browser, then reload the simulation.</p>
+          {website && <FieldGuideLink />}
         </div>
       )}
       {galaxy && simulation && stats?.solarView?.reference && (
@@ -822,7 +839,7 @@ export default function App() {
             <IconButton
               label="Experiments"
               step={9}
-              guide="Try Gravity drop at 10 m. Compare Half time and Half height on Earth, or explore sizes and spin. In Light travel time, send from the Sun to Earth. Tap One way, then use the arrival arrows to find the Moon. Who else gets sunlight before the Round trip ends?"
+              guide={`Try Gravity drop at 10 m. Compare Half time and Half height on Earth, or explore sizes and spin. In Light travel time, send from the Sun to Earth. Tap One way, then use the arrival arrows to find the Moon. Who else gets sunlight before the Round trip ends?${website ? ' Open the field guide for more experiments.' : ''}`}
               active={experiments}
               click={() => toggle('experiments')}
             >
@@ -1319,8 +1336,15 @@ export default function App() {
                 <span>What’s new</span>
               </button>
             )}
+            {website && <FieldGuideLink />}
             <SupportLink placement="controls" />
             <Help />
+            {website && (
+              <a className="choice" href="./privacy/" target="_blank" rel="noopener noreferrer"
+                 title="Read the privacy policy in a new tab">
+                <ShieldCheck /><span>Privacy policy</span><ExternalLink />
+              </a>
+            )}
           </Panel>
         )}
         {menu === 'speed' && (
@@ -1358,6 +1382,7 @@ export default function App() {
         {experiments && (
           <Panel title="Experiments" side="experiments" close={close}>
             {worldTools}
+            {website && <FieldGuideLink />}
           </Panel>
         )}
         {menu === 'view' && simulation && (

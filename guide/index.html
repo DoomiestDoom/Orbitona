@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Solar System field guide · Orbitona</title>
+    <meta name="description" content="Try three experiments in Orbitona. Drop a ball on the Moon, race Jupiter’s rotation and time an echo across space." />
+    <link rel="canonical" href="https://orbitona.com/guide/" />
+    <link rel="icon" type="image/svg+xml" href="/orbitona.svg" />
+    <link rel="stylesheet" href="/src/reading.css" />
+    <style>
+      /* AdSense supports explicit responsive sizes in an inline stylesheet. */
+      .guide-unit { text-align: center; padding-block: 24px; border-top: 1px solid var(--rule); }
+      .guide-unit:has([data-ad-status="unfilled"]) { display: none; }
+      .guide-unit > span { color: var(--muted); font-size: 12px; }
+      .guide-banner { display: block; width: 320px; height: 50px; margin: 8px auto 0; }
+      @media (min-width: 540px) { .guide-banner { width: 468px; height: 60px; } }
+      @media (min-width: 820px) { .guide-banner { width: 728px; height: 90px; } }
+      @media (max-width: 359px), print { .guide-unit { display: none; } }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../"><img src="/orbitona.svg" alt="" width="36" height="36" />Orbitona</a>
+      <a class="launch" href="../#experiments">Open experiments <span aria-hidden="true">→</span></a>
+    </header>
+    <main>
+      <div class="cover">
+        <h1>Solar System<br />field guide</h1>
+        <p>Try three experiments with gravity, spin and light.
+          In Orbitona’s Solar System, choose the flask to open <strong>Experiments</strong>.</p>
+      </div>
+
+      <section>
+        <div>
+          <p class="topic">01 &nbsp; Gravity drop</p>
+          <h2>How far does a ball fall in half the time?</h2>
+          <p>Set the height to 10 meters on Earth and the Moon. Before dropping the balls,
+            guess where each will be halfway through its fall. Choose <strong>Half time</strong> under
+            Earth, then try the same control under the Moon.</p>
+          <p>Each ball has fallen just <strong>2.5 meters</strong> at its own halfway mark.
+            It keeps accelerating, so it covers the remaining 7.5 meters in the same amount of time.
+            The Moon’s weaker gravity makes the whole fall take longer, but the fractions stay the same.</p>
+          <p>Choose <strong>First landing</strong>. When the ball on Earth hits the ground, the one
+            on the Moon still has 8.35 meters to go. Both fall in a vacuum in this model.</p>
+        </div>
+        <figure>
+          <div class="portrait moon" role="img" aria-label="Earth above the Moon’s horizon"></div>
+          <figcaption>Earth and the Moon</figcaption>
+        </figure>
+      </section>
+
+      <!-- guide-ad --><!-- end guide-ad -->
+
+      <section>
+        <div>
+          <p class="topic">02 &nbsp; Compare sizes &amp; spin</p>
+          <h2>Can Earth keep up with Jupiter?</h2>
+          <p>Pick Earth and Jupiter, switch to <strong>Spin</strong> and press <strong>Play spin</strong>.
+            Follow the dots until Jupiter completes a turn. In those 9.92 hours, Earth rotates
+            about 149°, less than half a turn.</p>
+          <p>Now move <strong>Latitude</strong> from the equator to 60° north.
+            The dot on Earth slows from 1,672 to 836 km/h. Its circular path is half as wide,
+            yet it still takes a whole rotation to get back to the start.</p>
+          <p>Try the pole. The dot stays on the axis as the surface turns beneath it.
+            Orbitona models each world as a rigid sphere rotating relative to the stars.</p>
+        </div>
+        <figure>
+          <div class="portrait jupiter" role="img" aria-label="Jupiter’s bands of clouds"></div>
+          <figcaption>Jupiter</figcaption>
+        </figure>
+      </section>
+
+      <section>
+        <div>
+          <p class="topic">03 &nbsp; Light travel time</p>
+          <h2>How long does an echo take?</h2>
+          <p>Send a pulse from Earth to the Moon. Count the seconds until the reply comes back.
+            The trip takes roughly two and a half seconds. Now change the destination to Mars.
+            Notice the playback speed on <strong>Send pulse</strong>.</p>
+          <p>For a quick distance estimate, multiply the <strong>One way</strong> time in seconds
+            by 300,000. A four-minute trip puts the other world about 72 million kilometers away.
+            If you use <strong>Round trip</strong>, divide the time by two first.</p>
+          <p>Change the simulation date and send another pulse. As Earth and Mars orbit the Sun,
+            the gap changes. Orbitona holds the endpoints still during each measurement and
+            assumes an instant reply.</p>
+        </div>
+        <figure>
+          <div class="portrait mars" role="img" aria-label="Sunlight on the red surface of Mars"></div>
+          <figcaption>Mars</figcaption>
+        </figure>
+      </section>
+    </main>
+    <footer>
+      <a href="../#experiments">Open experiments →</a>
+      <a href="../THIRD-PARTY-NOTICES.txt">Image credits</a>
+      <a href="../privacy/">Privacy policy</a>
+    </footer>
+  </body>
+</html>
