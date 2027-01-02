@@ -8,15 +8,16 @@
     <link rel="canonical" href="https://orbitona.com/guide/" />
     <link rel="icon" type="image/svg+xml" href="/orbitona.svg" />
     <link rel="stylesheet" href="/src/reading.css" />
+    <script type="module" src="/src/guideBanner.ts"></script>
     <style>
       /* AdSense supports explicit responsive sizes in an inline stylesheet. */
       .guide-unit { text-align: center; padding-block: 24px; border-top: 1px solid var(--rule); }
-      .guide-unit:has([data-ad-status="unfilled"]) { display: none; }
+      .guide-unit:empty { display: none; }
       .guide-unit > span { color: var(--muted); font-size: 12px; }
       .guide-banner { display: block; width: 320px; height: 50px; margin: 8px auto 0; }
       @media (min-width: 540px) { .guide-banner { width: 468px; height: 60px; } }
       @media (min-width: 820px) { .guide-banner { width: 728px; height: 90px; } }
-      @media (max-width: 359px), print { .guide-unit { display: none; } }
+      @media print { .guide-unit { display: none; } }
     </style>
   </head>
   <body>
@@ -50,7 +51,7 @@
         </figure>
       </section>
 
-      <!-- guide-ad --><!-- end guide-ad -->
+      <aside class="guide-unit" id="guide-placement"></aside>
 
       <section>
         <div>

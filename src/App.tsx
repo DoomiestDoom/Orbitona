@@ -2,7 +2,9 @@ import { futureModel } from './engine/solarFuture';
 import { Search, Sun, Telescope } from 'lucide-react';
 import { StellarEvolution } from './StellarEvolution';
 import type { EvolutionTarget } from './engine/stellarEvolution';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { AppBanner } from './AppBanner';
+import { canShowBanners, watchConnection } from './advertising';
 import {
   ArrowDownToLine,
   BookOpen,
@@ -93,7 +95,7 @@ interface InstallPrompt extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 const offline = location.protocol === 'file:';
-const website = !offline && !location.pathname.endsWith('/Orbitona.html');
+const website = import.meta.env.MODE !== 'standalone' && !offline && !location.pathname.endsWith('/Orbitona.html');
 
 function FieldGuideLink() {
   return (
@@ -695,6 +697,11 @@ export default function App() {
   const controls = simulation && { engine: simulation, close, notify };
   const elapsed = stats ? stats.simTime / pace(preset) : 0;
   const touring = tour.active || discovering || !!comparison;
+  // The renderer also uses "touring" for experiments and discoveries.
+  // Only the actual screensaver should take over the whole display.
+  const supported = useSyncExternalStore(watchConnection, canShowBanners);
+  const banner = website && supported && !tour.active && !error;
+  const dock = !galaxy && !evolution && !touring && !guiding && !finding && menu !== 'star-wars';
   const Comparison = comparison?.kind === 'drop' ? GravityDrop : SizeComparison;
   const selectedWorld = stats?.selected?.solar?.index;
   const experiments = menu === 'experiments';
@@ -743,6 +750,7 @@ export default function App() {
   );
   return (
     <main
+      data-banner={banner ? (dock ? 'dock' : 'strip') : undefined}
       className={
         'app' + (evolution ? ' evolving' : touring ? ' touring' : hide ? ' cinema' : idle ? ' idle' : '')
       }
@@ -1566,6 +1574,7 @@ export default function App() {
           <Fullscreen />
         </button>
       )}
+      {banner && <AppBanner dock={dock} ready={!!stats && preset !== 'challenge' && tool.id === 'focus'} />}
     </main>
   );
 }

@@ -1342,14 +1342,16 @@ To redeploy the current `main`, select **Run workflow** on the workflow page.
 Check [revision.txt](https://orbitona.com/revision.txt)
 for the commit currently served by Pages.
 
-### AdSense for the field guide
+### Support banners and Google AdSense
 
 [adsense.json](adsense.json) holds public IDs only. The build uses
 `publisherId` for the [ads.txt declaration](https://orbitona.com/ads.txt)
-and verification tags. Leaving `guideSlot` empty publishes no ad script.
-The simulator, shared postcards, privacy page and standalone edition never
-load AdSense. A configured banner scrolls with the field guide between the
-first two experiments. It skips narrow screens, offline visits and previews.
+and verification tags. Empty slots show Orbitona’s own Ko-fi banner without
+contacting Google or Ko-fi. The simulator reserves space outside the 3D
+viewport, including in experiments and discoveries. Both manual and automatic
+screensavers reclaim the entire window. The guide has one inline placement
+between the first two experiments. Offline visits, embedded pages, the privacy
+page and the standalone edition have no banner.
 
 1. In AdSense, add `orbitona.com` under **Sites**. Choose **Meta tag**,
    [verify the site and request review](https://support.google.com/adsense/answer/7584263).
@@ -1362,12 +1364,32 @@ first two experiments. It skips narrow screens, offline visits and previews.
    include consent, refusal and manage options. Review the
    [US state options](https://support.google.com/adsense/answer/10961479) too.
 4. Once the site is **Ready** and privacy settings are in place,
-   [create a responsive display unit](https://support.google.com/adsense/answer/9274025).
-   Set `guideSlot` to its quoted numeric `data-ad-slot` value and deploy.
-   Clear it and redeploy to pause the unit without losing verification.
-5. Confirm the applicable consent and withdrawal links appear on the guide.
+   [create separate responsive display units](https://support.google.com/adsense/answer/9274025).
+   Set `guideSlot` and `simulatorSlot` to the respective quoted numeric
+   `data-ad-slot` values and deploy. Clear either slot to restore its house
+   banner without losing verification.
+5. Confirm the applicable consent and withdrawal links on both pages.
    Never click live ads to test them. After building, run
    `node --test tests/browser/adsense.test.mjs` for a network-isolated check.
+
+Orbitona requests at most one Google ad unit per page load on the official domain.
+The simulator uses a 300 × 50 placement on large desktop browser windows
+(at least 1366 × 740) with a mouse or trackpad. Follow Google's
+[sticky unit rules](https://support.google.com/adsense/answer/10734935)
+and review [placement and accidental clicks](https://support.google.com/adsense/answer/1346295)
+before activation. Touch screens, modal views, placement tools, Orbit
+Challenge, incoming shared simulations and postcards use the local banner.
+The guide's inline unit supports 320 × 50, 468 × 60 and 728 × 90.
+Blocked or unfilled units revert to the
+support link. Waking from screensaver never refreshes an impression.
+
+For a future paid edition, [canShowBanners](src/advertising.ts) gates both
+surfaces before layout or ad requests. A response marked with
+`<meta name="orbitona-access" content="ad-free">` omits both kinds of banner.
+The current static site has no checkout or paid accounts. A payment service
+would need to verify purchases and restore access across devices before
+setting that flag. Keep personalized responses out of shared and offline
+caches and keep payment secrets off the client. Ko-fi tips are independent.
 
 ## Verification
 

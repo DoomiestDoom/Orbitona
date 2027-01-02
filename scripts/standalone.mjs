@@ -6,6 +6,7 @@ import react from '@vitejs/plugin-react';
 
 const result = await build({
   configFile: false,
+  mode: 'standalone',
   plugins: [react()],
   base: './',
   build: {

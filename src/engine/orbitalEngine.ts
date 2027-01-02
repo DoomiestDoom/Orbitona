@@ -162,6 +162,13 @@ function bodyFit(aspect: number) {
 
 export class OrbitalEngine {
   private container: HTMLElement;
+  private viewSize = new ResizeObserver(() => {
+    // Entering or leaving screensaver changes the available space even when
+    // the browser window stays put. Never reframe twice on a window resize.
+    const canvas = this.renderer.domElement;
+    if (this.container.clientWidth !== canvas.clientWidth || this.container.clientHeight !== canvas.clientHeight)
+      this.onResize();
+  });
   private renderer: THREE.WebGLRenderer;
   readonly hdr: HdrOutput;
   private scene: THREE.Scene;
@@ -2279,6 +2286,7 @@ export class OrbitalEngine {
     el.addEventListener('contextmenu', this.onContextMenu);
     window.addEventListener('blur', this.onBlur);
     window.addEventListener('resize', this.onResize);
+    this.viewSize.observe(this.container);
   }
 
   // ==================== TELEMETRY COMPUTATION ====================
@@ -2689,6 +2697,7 @@ export class OrbitalEngine {
     el.removeEventListener('contextmenu', this.onContextMenu);
     window.removeEventListener('blur', this.onBlur);
     window.removeEventListener('resize', this.onResize);
+    this.viewSize.disconnect();
     this.resetScene();
     this.overlay.dispose();
     this.launchGuide.dispose();

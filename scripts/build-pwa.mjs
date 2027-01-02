@@ -12,7 +12,7 @@ import { destinationLabel, getTourCatalog } from '../src/engine/tourCatalog.ts';
 const web = new URL('../dist/', import.meta.url);
 const index = new URL('index.html', web);
 // A rerun must not duplicate the verification tag or copy it into postcards.
-const clean = (page) => page.replace(/    <meta name="google-adsense-account"[^>]+>\n/, '');
+const clean = (page) => page.replace(/    <meta name="(?:google-adsense-account|orbitona-ad-slot)"[^>]+>\n/g, '');
 const html = clean(await readFile(index, 'utf8'));
 const install = `<link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
@@ -26,15 +26,14 @@ const install = `<link rel="manifest" href="./manifest.webmanifest" />
       }
     </script>`;
 const shell = html.includes(install) ? html : html.replace('</head>', install + '\n  </head>');
-const { verification, sellers, unit } = adSense(settings);
-const verify = (page) => page.replace('  </head>', '    ' + verification + '\n  </head>');
-await writeFile(index, verify(shell));
-await writeFile(new URL('ads.txt', web), sellers);
+const ads = adSense(settings);
+const verify = (page, slot) => page.replace('  </head>', '    ' + ads.verification + slot + '\n  </head>');
+await writeFile(index, verify(shell, ads.simulator));
+await writeFile(new URL('ads.txt', web), ads.sellers);
 const guide = new URL('guide/index.html', web);
 const article = clean(await readFile(guide, 'utf8'));
-const placement = /<!-- guide-ad -->[\s\S]*?<!-- end guide-ad -->/;
-if (!placement.test(article)) throw new Error('Missing Field Guide ad placement.');
-await writeFile(guide, verify(article).replace(placement, `<!-- guide-ad -->${unit}<!-- end guide-ad -->`));
+if (!article.includes('id="guide-placement"')) throw new Error('Missing Field Guide ad placement.');
+await writeFile(guide, verify(article, ads.guide));
 
 // Chat crawlers fetch only the path. Give each destination its own HTML,
 // with the same application assets and offline scope as the home page.

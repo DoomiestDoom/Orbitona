@@ -1,11 +1,12 @@
 import { ExternalLink, Heart } from 'lucide-react';
+import { supportUrl } from './advertising';
 
 export function SupportLink({ placement }: { placement: 'header' | 'controls' | 'tour' }) {
   const header = placement === 'header';
   return (
     <a
       className={placement === 'controls' ? 'choice' : 'support-link'}
-      href="https://ko-fi.com/doomiestdoom"
+      href={supportUrl}
       target="_blank"
       rel="noopener noreferrer"
       title="Support the developer on Ko-fi (opens in a new tab)"
