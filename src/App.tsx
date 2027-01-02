@@ -718,7 +718,7 @@ export default function App() {
       >
         <Ruler aria-hidden="true" />
         {experiments ? (
-          <span>Compare sizes &amp; spin<small>Find a size match or compare spin speeds by latitude.</small></span>
+          <span>Compare sizes &amp; spin<small>Match sizes or rotation periods and compare speeds by latitude.</small></span>
         ) : 'Compare sizes & spin'}
         <ChevronRight aria-hidden="true" />
       </button>
@@ -847,7 +847,7 @@ export default function App() {
             <IconButton
               label="Experiments"
               step={9}
-              guide={`Try Gravity drop at 10 m. Compare Half time and Half height on Earth, or explore sizes and spin. In Light travel time, send from the Sun to Earth. Tap One way, then use the arrival arrows to find the Moon. Who else gets sunlight before the Round trip ends?${website ? ' Open the field guide for more experiments.' : ''}`}
+              guide={`In Compare sizes & spin, choose Spin. Tap the second name, then Closest period to see how closely Mars matches Earth. In Gravity drop, compare Half time and Half height. In Light travel time, send from the Sun to Earth. Tap One way and use the arrival arrows to find the Moon before the Round trip ends.${website ? ' Open the field guide for more experiments.' : ''}`}
               active={experiments}
               click={() => toggle('experiments')}
             >

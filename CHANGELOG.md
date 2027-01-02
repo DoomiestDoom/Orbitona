@@ -1,5 +1,13 @@
 # Orbitona changelog
 
+## 2027-01-02
+
+- **Experiments → Compare sizes & spin → Spin** shows each body’s axis
+  and time per turn. Tap the second name, then **Closest period**
+  to find Earth’s closest match. Mars takes about 41 minutes
+  longer per turn. Pick Mars and press **Play spin** to watch it turn
+  almost 350° while Earth turns 360°.
+
 ## 2027-01-01
 
 - **Experiments → Light travel time** lets you pause at each arrival.

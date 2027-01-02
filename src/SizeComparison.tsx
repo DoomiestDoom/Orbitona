@@ -1,11 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeftRight, Search, Circle, Columns2, MoveHorizontal, Rotate3D, Ruler, X } from 'lucide-react';
 import { SizeFinder } from './SizeFinder';
-import { solarRotationInfo, formatSpinTime } from './engine/solarRotation';
+import { solarRotationInfo } from './engine/solarRotation';
 import {
   compareSizes, formatDiameter, formatPercentGap, formatRatio, initialSizePair, sizeBody, sizeLayout,
 } from './engine/sizeComparison';
-import { spinLayout } from './engine/spinComparison';
+import { formatSpinPeriod, spinLayout } from './engine/spinComparison';
 import { SpinView } from './SpinView';
 import type { OrbitalEngine } from './engine/orbitalEngine';
 import type { SizeScene } from './engine/sizeScene';
@@ -36,7 +36,7 @@ function Picker({ value, label, spinning, open }: {
       <span><b id={'world-' + value}>{body.name}</b><Search aria-hidden="true" /></span>
       <small id={'measure-' + value}>
         {spin ? <>
-          {formatSpinTime(spin.periodHours, spin.periodHours, 'd')} per turn
+          {formatSpinPeriod(value)} per turn
           <span className="axial-tilt">{spin.tiltDegrees.toFixed(2)}° tilt{spin.retrograde && ' · Retrograde'}</span>
         </> : formatDiameter(value)}
       </small>

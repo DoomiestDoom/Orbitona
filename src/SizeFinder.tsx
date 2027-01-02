@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
-import { CircleDot, Globe2, Moon, Ruler, Sun, Waypoints } from 'lucide-react';
+import { CircleDot, Globe2, Moon, Rotate3D, Ruler, Sun, Waypoints } from 'lucide-react';
 import { SearchDialog } from './ObjectFinder';
 import {
   closestSizes, formatDiameter, formatSizeDifference, searchSizes, sizeBody,
 } from './engine/sizeComparison';
+import { solarRotationInfo } from './engine/solarRotation';
+import { closestPeriods, formatPeriodDifference, formatSpinPeriod } from './engine/spinComparison';
 
 const filters = [
   ['all', 'All'], ['system', 'Solar System'], ['planet', 'Exoplanets'], ['star', 'Stars'],
@@ -29,6 +31,20 @@ function SizePreview({ ratio, picking }: { ratio: number; picking: 0 | 1 }) {
   );
 }
 
+// Match the direction of the angular momentum arrow in SpinView.
+function SpinPreview({ tilt }: { tilt: number }) {
+  return (
+    <svg className="spin-preview" viewBox="-16 -16 32 32" aria-hidden="true">
+      <circle r="10" fill="currentColor" fillOpacity=".15" stroke="currentColor" strokeWidth="1.3" />
+      <g transform={`rotate(${tilt})`}>
+        <path d="M0 14V-12" stroke="currentColor" />
+        <path d="M0 -16L-3.5 -10H3.5Z" fill="currentColor" />
+        <path d="M-10 0H10" stroke="currentColor" strokeOpacity=".6" strokeWidth="1.2" />
+      </g>
+    </svg>
+  );
+}
+
 export function SizeFinder({ spinning, reference, picking, select, close }: {
   spinning: boolean;
   reference: number;
@@ -45,15 +61,16 @@ export function SizeFinder({ spinning, reference, picking, select, close }: {
     () => searchSizes(query, spinning ? 'solar' : filter === 'all' ? undefined : filter),
     [query, filter, spinning],
   );
-  const results = useMemo(
-    () => closest ? closestSizes(matches, reference) : matches,
-    [closest, matches, reference],
-  );
+  const results = useMemo(() => {
+    if (!closest) return matches;
+    return spinning ? closestPeriods(matches, reference) : closestSizes(matches, reference);
+  }, [closest, spinning, matches, reference]);
 
   return (
     <SearchDialog
       label="Choose a body"
       inputLabel="Search comparison bodies"
+      placeholder={spinning ? 'Sun, planet or Moon' : undefined}
       closeLabel="Close body search"
       close={close}
       query={query}
@@ -62,6 +79,19 @@ export function SizeFinder({ spinning, reference, picking, select, close }: {
       results={results}
       select={(body) => select(body.index)}
       render={(body) => {
+        if (spinning) {
+          const { tiltDegrees, retrograde } = solarRotationInfo(body.index);
+          return (
+            <>
+              <SpinPreview tilt={tiltDegrees} />
+              <span>{body.name}<small>{tiltDegrees.toFixed(2)}° tilt{retrograde && ' · Retrograde'}</small></span>
+              <b className="size-measure">
+                {formatSpinPeriod(body.index)}
+                {closest && <small>{formatPeriodDifference(body.index, reference)}</small>}
+              </b>
+            </>
+          );
+        }
         const star = body.index === 0 || body.kind === 'star';
         const moon = body.index === 9 || body.kind === 'moon';
         const Icon = star ? Sun : moon ? Moon : body.kind === 'main' ? Waypoints :
@@ -72,7 +102,7 @@ export function SizeFinder({ spinning, reference, picking, select, close }: {
             {closest ? <SizePreview ratio={ratio} picking={picking} /> :
               <Icon data-kind={star ? 'Stars' : 'Planets'} aria-hidden="true" />}
             <span>{body.name}<small>{body.detail}</small></span>
-            <b className="size-km">
+            <b className="size-measure">
               {formatDiameter(body.index)}
               {closest && <small>{formatSizeDifference(ratio)}</small>}
             </b>
@@ -81,7 +111,7 @@ export function SizeFinder({ spinning, reference, picking, select, close }: {
       }}
       empty={
         <p>
-          No matching sizes.{' '}
+          {spinning ? 'No matching bodies. ' : 'No matching sizes. '}
           {closest && matches.length ? (
             <>{other.name} is already on the other side. <button onClick={() => setClosest(false)}>Show all matches</button></>
           ) : !spinning && filter !== 'all' ? (
@@ -109,18 +139,22 @@ export function SizeFinder({ spinning, reference, picking, select, close }: {
           ))}
         </div>
       )}
-      {!spinning && (
-        <div className="size-sort" data-picking={picking}>
-          <button aria-pressed={closest} aria-describedby="size-reference" onClick={() => setClosest(!closest)}>
-            <Ruler aria-hidden="true" />Closest size
-          </button>
-          <span id="size-reference">vs <b>{other.name}</b> · {formatDiameter(reference)}</span>
-        </div>
-      )}
+      <div className="size-sort" data-picking={picking}>
+        <button
+          aria-pressed={closest} aria-describedby="size-reference"
+          title={spinning ? 'Compare how long each body takes to turn once relative to the stars' : undefined}
+          onClick={() => setClosest(!closest)}
+        >
+          {spinning ? <Rotate3D aria-hidden="true" /> : <Ruler aria-hidden="true" />}
+          {spinning ? 'Closest period' : 'Closest size'}
+        </button>
+        <span id="size-reference">
+          vs <b>{other.name}</b> · {spinning ? formatSpinPeriod(reference) : formatDiameter(reference)}
+        </span>
+      </div>
       <div className="object-caption" role="status">
-        <span>{spinning ? 'Solar System spin' :
-          results.length.toLocaleString('en-US') + (results.length === 1 ? ' result' : ' results')}</span>
-        <span>{closest ? 'Catalog diameter' : 'Diameter'}</span>
+        <span>{results.length.toLocaleString('en-US') + (results.length === 1 ? ' result' : ' results')}</span>
+        <span>{spinning ? 'Time per turn' : closest ? 'Catalog diameter' : 'Diameter'}</span>
       </div>
     </SearchDialog>
   );

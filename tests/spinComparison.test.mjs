@@ -3,11 +3,40 @@ import test from 'node:test';
 import { Vector3 } from 'three';
 import { SOLAR_DATA } from '../src/engine/solarData.ts';
 import { formatSpinTime, solarRotationInfo } from '../src/engine/solarRotation.ts';
+import { searchSizes } from '../src/engine/sizeComparison.ts';
 import {
+  closestPeriods, formatPeriodDifference, formatSpinPeriod,
   formatSpinAngle, formatSpinElapsed, formatSpinSpeed, spinLayout, spinPair, spinParallel, spinPose,
 } from '../src/engine/spinComparison.ts';
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + ' ≠ ' + b);
+
+test('closest periods rank the current spin matches without changing the Solar System order', () => {
+  const bodies = searchSizes('', 'solar');
+  for (const { index } of bodies) {
+    const results = closestPeriods(bodies, index);
+    assert.equal(results.length, 9);
+    assert.ok(results.every((body) => body.index !== index));
+    const distances = results.map((body) =>
+      Math.abs(solarRotationInfo(body.index).periodHours - solarRotationInfo(index).periodHours));
+    assert.deepEqual(distances, distances.toSorted((a, b) => a - b));
+  }
+  assert.deepEqual(bodies.map((body) => body.index), [...SOLAR_DATA.keys()]);
+  assert.deepEqual(closestPeriods(searchSizes('Terra', 'solar'), 3), []);
+  assert.deepEqual(closestPeriods(searchSizes('m', 'solar'), 3).map((body) => body.name), ['Mars', 'Moon', 'Mercury']);
+  assert.equal(closestPeriods(bodies, 8)[0].name, 'Uranus');
+});
+
+test('spin differences use unrounded sidereal periods and distinguish shorter from longer turns', () => {
+  assert.equal(formatSpinPeriod(3), '23.93 h');
+  assert.equal(formatSpinPeriod(2), '243.02 d');
+  assert.equal(formatPeriodDifference(4, 3), '41 min longer');
+  assert.equal(formatPeriodDifference(3, 4), '41 min shorter');
+  assert.equal(formatPeriodDifference(6, 5), '44 min longer');
+  assert.equal(formatPeriodDifference(8, 7), '1.27 h shorter');
+  assert.equal(formatPeriodDifference(2, 3), '242.02 d longer');
+  assert.equal(formatPeriodDifference(5, 5), 'Same period');
+});
 
 test('both bodies share one clock until the faster finishes one sidereal turn', () => {
   for (const a of SOLAR_DATA.keys()) {

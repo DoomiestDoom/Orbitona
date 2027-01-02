@@ -511,6 +511,18 @@ Drag the time slider or use its arrow keys to pause and inspect any point.
 **Home** goes to the start and **End** finishes the faster body's turn.
 Try Uranus for a sideways axis or Venus for a slow retrograde turn.
 
+In **Spin**, tap either name to see the tilt and time per turn of each
+body. With Earth and Jupiter on screen, tap **Earth** and choose
+**Closest period**. Saturn comes first. Its turn takes about 44 minutes
+longer than Jupiter’s. Pick Saturn and play the comparison to see it
+rotate 335.29° in one turn of Jupiter.
+
+**Closest period** ranks the current search by the absolute difference
+in unrounded sidereal periods from the other body. It leaves that body
+out of the results. A retrograde turn still takes positive time. The
+arrows show the same spin axes as the globes. Tap **Closest period**
+again to restore the usual search order.
+
 Move **Latitude** while playing or paused to compare the speed of the two
 dots in km/h. Start at the equator, then try 60° north or south. Each dot
 traces a circle half as wide in the same time, so its speed halves. On

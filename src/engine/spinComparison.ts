@@ -1,6 +1,28 @@
 import { formatSpinTime, solarRotationInfo, solarSpin } from './solarRotation.ts';
 import { SOLAR_DATA } from './solarData.ts';
-import type { Disk } from './sizeComparison.ts';
+import type { Disk, SizeBody } from './sizeComparison.ts';
+
+// A retrograde turn still takes positive time. Compare sidereal periods,
+// independent of the direction of spin or the latitude of the markers.
+export function closestPeriods(matches: readonly SizeBody[], reference: number) {
+  const hours = solarRotationInfo(reference).periodHours;
+  const gap = (body: SizeBody) => Math.abs(solarRotationInfo(body.index).periodHours - hours);
+  return matches.filter((body) => body.kind === 'solar' && body.index !== reference)
+    .sort((a, b) => gap(a) - gap(b));
+}
+
+export function formatSpinPeriod(index: number) {
+  const { periodHours } = solarRotationInfo(index);
+  return formatSpinTime(periodHours, periodHours, 'd');
+}
+
+export function formatPeriodDifference(index: number, reference: number) {
+  const delta = solarRotationInfo(index).periodHours - solarRotationInfo(reference).periodHours;
+  if (delta === 0) return 'Same period';
+  const hours = Math.abs(delta);
+  const time = hours < 1 ? Math.round(hours * 60) + ' min' : formatSpinTime(hours, hours, 'd');
+  return time + (delta < 0 ? ' shorter' : ' longer');
+}
 
 // Stop when the faster body completes a sidereal turn. This keeps even
 // Jupiter vs Venus legible without changing either body's relative speed.
