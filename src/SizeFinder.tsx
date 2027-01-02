@@ -56,7 +56,7 @@ export function SizeFinder({ spinning, reference, picking, select, close }: {
   const [filter, setFilter] = useState<Filter>('all');
   const [closest, setClosest] = useState(false);
   const other = sizeBody(reference);
-  const inSystem = groups.some(([key]) => filter === key);
+  const activeFilter = groups.some(([key]) => filter === key) ? 'system' : filter;
   const matches = useMemo(
     () => searchSizes(query, spinning ? 'solar' : filter === 'all' ? undefined : filter),
     [query, filter, spinning],
@@ -124,13 +124,17 @@ export function SizeFinder({ spinning, reference, picking, select, close }: {
       {!spinning && (
         <div role="group" className="segments size-filters" aria-label="Body type">
           {filters.map(([key, label]) => (
-            <button key={key} aria-pressed={key === 'system' ? inSystem : filter === key} onClick={() => setFilter(key)}>
+            <button
+              key={key}
+              aria-pressed={activeFilter === key}
+              onClick={() => { if (activeFilter !== key) setFilter(key); }}
+            >
               {label}
             </button>
           ))}
         </div>
       )}
-      {inSystem && (
+      {activeFilter === 'system' && (
         <div role="group" className="segments size-filters size-groups" aria-label="Solar System group">
           {groups.map(([key, label]) => (
             <button key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>
