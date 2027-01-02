@@ -41,6 +41,30 @@ test('shared object names keep distinct categories, parents and camera targets',
   assert.equal(searchObjects('does-not-exist').length, 0);
 });
 
+test('a full name followed by moon or asteroid distinguishes namesakes', () => {
+  const ids = (query, filter, scene) => searchObjects(query, filter, scene).map((row) => row.id);
+  const catalog = getTourCatalog();
+  const moons = new Map(catalog.filter((d) => d.kind === 'moon').map((d) => [d.title, d.id]));
+  for (const { belt, title, id } of catalog) {
+    if (belt !== 'main' || !moons.has(title)) continue;
+    assert.deepEqual(ids(title + ' moon'), [moons.get(title)], title);
+    assert.deepEqual(ids(title + ' asteroid'), [id], title);
+  }
+  assert.deepEqual(ids('  eUrOpA-MOON  ', 'Moons'), ['moon/Europa']);
+  assert.deepEqual(ids('Europa asteroid', 'Asteroids'), ids('asteroid Europa'));
+  assert.deepEqual(ids('Europa moon', 'Asteroids'), []);
+  assert.deepEqual(ids('Europa asteroid', 'Moons'), []);
+  assert.deepEqual(ids('Europa moon', 'Probable moons'), []);
+  assert.deepEqual(ids('Europa asteroid', 'Dwarf planets'), []);
+  for (const query of ['Europ moon', 'Europa moo', 'Europ asteroid', 'Europa ast', 'Moon moon']) {
+    assert.deepEqual(ids(query), [], query);
+  }
+  const scene = [{ id: 76, name: 'Europa moon', bodyClass: 'planet' }];
+  for (const query of ['Europa moon', 'europa moon']) {
+    assert.deepEqual(ids(query, 'All', scene), ['scene/76', 'moon/Europa']);
+  }
+});
+
 test('unsearchable text never opens a whole catalog filter and keeps literal scene matches', () => {
   for (const [query, filter] of [
     ['---', 'All'], ['---', 'Stars'], ['🪐', 'Planets'], ['???', 'Rocky planets'], ['TNO ---', 'All'],

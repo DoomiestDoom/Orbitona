@@ -300,6 +300,9 @@ export function searchObjects(
   const exactMpc = /^mpc\d+$/.test(aliasTerm);
   // Only match a full parent group here. A general alias would make “Moon” match every moon.
   const moonParent = term.match(/^(.+)moons$/)?.[1];
+  // Match full names like "Europa moon" without adding "moon" to every partial search.
+  const moonName = term.match(/^(.+)moon$/)?.[1];
+  const asteroidName = term.match(/^(.+)asteroid$/)?.[1];
   const browsingPairs = !term && (selectedType === 'Circumbinary planets' || queryType === 'Circumbinary planets');
   const buckets = Array.from({ length: 6 }, () => [] as ObjectResult[]);
   const constellationMatches: ObjectResult[] = [];
@@ -366,6 +369,8 @@ export function searchObjects(
     else if (
       aliases.includes(aliasTerm) ||
       (hip && aliases.includes(hip)) ||
+      (moonName && moonName !== 'moon' && title === moonName && row.subject.kind === 'moon') ||
+      (asteroidName && title === asteroidName && row.category === 'Asteroids') ||
       (moonParent && row.subject.kind === 'moon' && context === moonParent)
     ) {
       buckets[2].push(row);

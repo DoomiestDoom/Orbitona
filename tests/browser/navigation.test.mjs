@@ -607,6 +607,12 @@ offlineTest(
     assert.equal(await objects.count(), 2);
     assert.match(await objects.first().textContent(), /^Phobos/);
     assert.match(await objects.last().textContent(), /^Deimos/);
+    await queryBox.fill('Europa moon');
+    assert.equal(await objects.count(), 1);
+    assert.match(await objects.textContent(), /^Europa.*Moon · Jupiter$/);
+    await queryBox.fill('Europa asteroid');
+    assert.equal(await objects.count(), 1);
+    assert.match(await objects.textContent(), /^Europa.*Asteroid.*No\. 52$/);
     await queryBox.fill('1995 TL8 companion');
     assert.equal(await objects.count(), 1);
     assert.match(await objects.textContent(), /^48639 companion.*Moon · 48639$/);

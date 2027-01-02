@@ -44,6 +44,8 @@ test('gallery filters cover every destination, including stars with no known dis
   assert.ok(far.every((stop) => stop.system !== 'Solar System'));
   assert.ok(far.some((stop) => !stop.distanceLy));
   assert.deepEqual(searchFlybys('Europa').map((d) => d.id), ['moon/Europa', 'belt/Europa']);
+  assert.deepEqual(searchFlybys('Europa moon').map((d) => d.id), ['moon/Europa']);
+  assert.deepEqual(searchFlybys('Europa asteroid').map((d) => d.id), ['belt/Europa']);
   assert.deepEqual(searchFlybys('Mars moons').map((d) => d.id), ['moon/Phobos', 'moon/Deimos']);
   assert.deepEqual(searchFlybys('1995 TL8 companion').map((d) => d.id), ['moon/48639/Companion']);
   assert.deepEqual(searchFlybys('MPC 52').map((d) => d.id), ['belt/Europa']);
