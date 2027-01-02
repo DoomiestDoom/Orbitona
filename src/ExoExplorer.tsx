@@ -252,6 +252,7 @@ export function SystemFinder({
               key={g}
               aria-pressed={g === mode}
               onClick={() => {
+                if (g === mode) return;
                 filter(g);
                 setPage(firstPage);
               }}

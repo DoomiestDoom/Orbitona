@@ -136,6 +136,12 @@ async function checkSystemPaging(page, search) {
   assert.equal(await systems.count(), 80);
   assert.ok(await more.evaluate((el) => el.matches(':focus')));
   assert.equal(await scrollTop(), before);
+  await systems.nth(59).scrollIntoViewIfNeeded();
+  const expandedScroll = await scrollTop();
+  assert.ok(expandedScroll > before);
+  await finder.getByRole('button', { name: 'Matches', exact: true }).tap();
+  assert.equal(await systems.count(), 80);
+  assert.equal(await scrollTop(), expandedScroll);
   await nearest.press('Enter');
   assert.equal(await systems.count(), 32);
 
