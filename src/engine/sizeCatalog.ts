@@ -242,5 +242,11 @@ export function searchSizes(query: string, kind?: Filter): SizeBody[] {
     // Match a primary’s full designation only after the moon’s own names and aliases.
     else if (primaryAliases?.includes(term)) matches[7].push(body);
   }
+  // Keep exact names and aliases so Closest size can't put Ganymede ahead of “Moon”
+  // or Euanthe ahead of “Anthe moon”. Allow prefixes like “Mars moon” for “Mars moons”.
+  if (term.endsWith('moon')) {
+    const exact = matches.slice(0, 3).flat();
+    if (exact.length) return exact;
+  }
   return matches.flat();
 }

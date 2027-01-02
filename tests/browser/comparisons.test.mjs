@@ -36,6 +36,10 @@ offlineTest(
     assert.equal(await search.getAttribute('aria-activedescendant'), 'object-option-1');
 
     await activate('Closest size');
+    await search.fill('Moon');
+    assert.equal(await page.getByRole('option').count(), 1);
+    assert.match(await best.textContent(), /^Moon/);
+    assert.equal(await search.getAttribute('aria-activedescendant'), 'object-option-0');
     await search.fill('Terra');
     await activate('Show all matches');
     assert.equal(await closest.getAttribute('aria-pressed'), 'false');

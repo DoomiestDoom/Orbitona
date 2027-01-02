@@ -127,6 +127,25 @@ test('Earth’s Moon supports the same parent and moon searches in size and spin
   assert.equal(searchSizes('Earth')[0], sizeBody(3));
 });
 
+test('exact moon searches exclude partial aliases before sorting by closest size', () => {
+  const moon = sizeBody(9);
+  for (const query of ['Moon', '  tHe-ＭＯＯＮ!  ']) {
+    for (const kind of [undefined, 'system', 'moon', 'solar']) {
+      const results = searchSizes(query, kind);
+      assert.equal(results.length, 1, query + ' in ' + (kind ?? 'All'));
+      assert.equal(results[0], moon);
+    }
+    for (const kind of ['star', 'planet', 'main', 'kuiper']) {
+      assert.deepEqual(searchSizes(query, kind), [], query + ' in ' + kind);
+    }
+  }
+  assert.deepEqual(searchSizes('Anthe moon'), [catalogSize('moon/Anthe')]);
+  assert.deepEqual(closestSizes(searchSizes('Moon'), 3), [moon]);
+  assert.deepEqual(closestSizes(searchSizes('Moon'), moon.index), []);
+  assert.deepEqual(searchSizes('moons'), searchSizes('', 'moon'));
+  assert.deepEqual(searchSizes('Mars moon').map((body) => body.name), ['Phobos', 'Deimos']);
+});
+
 test('shared names, planet designations and companion aliases lead to the correct physical body', () => {
   assert.deepEqual(searchSizes('Europa').slice(0, 2).map((x) => x.name), ['Europa', '(52) Europa']);
   assert.equal(searchSizes('Europa', 'main')[0], catalogSize('belt/Europa'));
