@@ -129,6 +129,7 @@ export function DiscoveryGallery({ scene, stops, current, favorites, initial, vi
               key={item}
               aria-pressed={item === filter}
               onClick={() => {
+                if (item === filter) return;
                 setFilter(item);
                 setActive(current);
                 setPage(0);

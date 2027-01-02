@@ -81,6 +81,15 @@ async function checkDiscoveries(page, button) {
   assert.ok(await tiles.first().evaluate((tile) => tile.matches(':focus')));
   await page.keyboard.press('ArrowRight');
   assert.ok(await tiles.nth(1).evaluate((tile) => tile.matches(':focus')));
+  // Reselecting the current filter keeps both the page and the grid's tab stop.
+  await button('All').press('Enter');
+  assert.ok(await button('Next page').isDisabled());
+  assert.equal(await tiles.nth(1).getAttribute('tabindex'), '0');
+  await button('Solar System').press('Enter');
+  assert.equal(await button('Solar System').getAttribute('aria-pressed'), 'true');
+  assert.ok(await button('Previous page').isDisabled());
+  assert.equal(await tiles.first().getAttribute('tabindex'), '0');
+  assert.equal(await search.inputValue(), 'Uranus');
   await search.fill('');
 
   await button('Beyond').press('Enter');
