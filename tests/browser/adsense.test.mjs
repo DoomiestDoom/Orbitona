@@ -200,6 +200,16 @@ test('compact web views and experiments keep one local banner outside the scene'
   await checkPlacement(page, 'a');
   await page.keyboard.press('Escape');
   await page.locator('dialog.discoveries').waitFor({ state: 'detached' });
+  await activate(page, 'Close panel');
+  await page.locator('.panel.experiments').waitFor({ state: 'detached' });
+  await page.setViewportSize({ width: 320, height: 320 });
+  await checkPlacement(page, 'a');
+  await page.locator('.zoom button').first().waitFor();
+  const blocked = await page.locator('.zoom button').evaluateAll(buttons => buttons.filter(button => {
+    const r = button.getBoundingClientRect();
+    return !button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  }).map(button => button.getAttribute('aria-label')));
+  assert.deepEqual(blocked, []);
   await page.setViewportSize({ width: 844, height: 390 });
   await checkPlacement(page, 'a');
   await page.context().setOffline(true);
